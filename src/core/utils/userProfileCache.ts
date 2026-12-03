@@ -1,5 +1,7 @@
 import { ClientBackgroundStorage } from '@/core/utils/clientBackgroundStorage'
-import type { UserProfileSnapshot, ProfileImageKind } from '@/core/services/userProfileService'
+import type { UserProfileSnapshot, ProfileImageKind, ProfileSection, ProfilePatch } from '@/core/services/userProfileService'
+
+import { emptyLocalProfile, mergeLocalPreferences, readPendingProfile, rememberDeviceAppearance } from '@/core/utils/localProfilePreferences'
 
 const PREFIX = 'dhole.auth.profile.v1:'
 const ownerKey = (identity: string) => PREFIX + encodeURIComponent(identity.split(':')[0] ?? identity)
@@ -19,6 +21,20 @@ export function readCachedProfile(identity: string): CachedProfile | null {
 export function writeCachedProfile(identity: string, snapshot: UserProfileSnapshot, dirty = false) {
   try { localStorage.setItem(ownerKey(identity), JSON.stringify({ snapshot, dirty })) }
   catch { /* quota/private mode: REST remains authoritative */ }
+}
+export function cacheLocalProfilePatch(identity: string, section: ProfileSection, patch: ProfilePatch) {
+  const snapshot = readCachedProfile(identity)?.snapshot ?? emptyLocalProfile()
+  const preferences = mergeLocalPreferences(snapshot.preferences, { [section]: patch })
+  writeCachedProfile(identity, { ...snapshot, preferences }, true)
+  if (section === 'theme' || section === 'locale') rememberDeviceAppearance({ [section]: patch })
+}
+export function cachedProfileWithPending(identity: string) {
+  const cached = readCachedProfile(identity)
+  const pending = readPendingProfile(identity)
+  if (!cached && !Object.keys(pending).length) return null
+  const snapshot = cached?.snapshot ?? emptyLocalProfile()
+  return { snapshot: { ...snapshot, preferences: mergeLocalPreferences(snapshot.preferences, pending) },
+    dirty: !cached || cached.dirty || Object.keys(pending).length > 0 }
 }
 export function invalidateCachedProfile(identity: string) {
   const cached = readCachedProfile(identity)

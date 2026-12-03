@@ -1,5 +1,6 @@
 import { watch, onMounted, onBeforeUnmount } from 'vue'
-import { readCachedProfile, writeCachedProfile, invalidateCachedProfile, readCachedProfileImage, writeCachedProfileImage } from '@/core/utils/userProfileCache'
+import { readCachedProfile, cachedProfileWithPending, writeCachedProfile, invalidateCachedProfile, readCachedProfileImage, writeCachedProfileImage } from '@/core/utils/userProfileCache'
+import { readDeviceAppearance, rememberDeviceAppearance } from '@/core/utils/localProfilePreferences'
 import { useAuthStore } from '@/core/stores/authStore'
 import { useThemeStore } from '@/core/stores/themeStore'
 import { useLocale } from '@/core/stores/locale'
@@ -39,18 +40,18 @@ export function useUserProfileSync(enabled: () => boolean) {
     if (running) return
     const requested = refreshRequested
     const identity = currentProfileIdentity()
-    if (!enabled() || !identity || current !== identity || profileHasPending()) return
+    if (!enabled() || !identity || current !== identity || (profileHasPending() && (requested || !cachedProfileWithPending(identity)))) return
     refreshRequested = false
     running = true
     const generation = ++loadGeneration
     const epoch = profileEpoch()
     try {
-      const cached = readCachedProfile(identity)
+      const cached = cachedProfileWithPending(identity)
       const cacheOnly = !requested && !!cached
       if (cacheOnly && cached.dirty) refreshRequested = true
       const snapshot: UserProfileSnapshot = cacheOnly ? cached.snapshot : await readUserProfile()
-      if (currentProfileIdentity() !== identity || generation !== loadGeneration || epoch !== profileEpoch() || profileHasPending()) return
-      if (snapshot.revision === revision && !cacheOnly) { writeCachedProfile(identity, snapshot); return }
+      if (currentProfileIdentity() !== identity || generation !== loadGeneration || epoch !== profileEpoch() || (!cacheOnly && profileHasPending())) return
+      if (snapshot.revision === revision && !cacheOnly && !cached?.dirty) { writeCachedProfile(identity, snapshot); return }
       if (!cacheOnly && snapshot.revision === 0 && revision === -1) {
         // Only account-keyed avatar and mascot data migrate automatically.
         // Shared browser/tenant backgrounds and colors require an explicit user action.
@@ -77,11 +78,12 @@ export function useUserProfileSync(enabled: () => boolean) {
       ])
       const photo = avatarBlob ? await blobDataUrl(avatarBlob) : avatarBlob
       const petPhoto = mascotBlob ? await blobDataUrl(mascotBlob) : mascotBlob
-      if (currentProfileIdentity() !== identity || generation !== loadGeneration || epoch !== profileEpoch() || profileHasPending()) return
+      if (currentProfileIdentity() !== identity || generation !== loadGeneration || epoch !== profileEpoch() || (!cacheOnly && profileHasPending())) return
       const missing = (snapshot.hasAvatar && avatarBlob === undefined && avatarVersion !== snapshot.avatarVersion)
         || (snapshot.hasMascot && mascotBlob === undefined && mascotVersion !== snapshot.mascotVersion)
         || (snapshot.hasBackground && background === undefined && backgroundVersion !== snapshot.backgroundVersion)
       const prefs = snapshot.preferences
+      rememberDeviceAppearance(prefs)
       theme.applyProfile(prefs.theme)
       locale.applyProfile(prefs.locale)
       shortcuts.applyProfile(prefs.shortcuts)
@@ -125,8 +127,17 @@ export function useUserProfileSync(enabled: () => boolean) {
     revision = avatarVersion = mascotVersion = backgroundVersion = -1
     warned = false
     branding.resetProfileAppearance()
-    theme.applyProfile()
-    locale.applyProfile()
+    if (!identity && !auth.isAuthenticated) {
+      const device = readDeviceAppearance()
+      theme.applyProfile(device.theme)
+      locale.applyProfile(device.locale)
+      branding.applyProfileAppearance(device.theme, {}, null)
+    } else {
+      const cached = identity ? cachedProfileWithPending(identity)?.snapshot.preferences : undefined
+      theme.applyProfile(cached?.theme)
+      locale.applyProfile(cached?.locale)
+      branding.applyProfileAppearance(cached?.theme, cached?.background)
+    }
     shortcuts.applyProfile()
     profileWorkspace.value = {}
     avatar.selectUser(identity ? auth.userId : null)
