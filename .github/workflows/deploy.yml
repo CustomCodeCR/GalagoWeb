@@ -66,8 +66,17 @@ jobs:
           for i in $(seq 1 20); do curl -fsS "$url/health" && break; sleep 1; done
           curl -fsS "$url/login" | grep -F 'DHOLE COURIER'
           curl -fsS "$url/version.json" | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
-          status="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$url/api/auth/login")"
-          case "$status" in 400|401|422) ;; *) echo "Gateway not verified: HTTP $status"; exit 1;; esac
+          response="$(mktemp "$RUNNER_TEMP/courier-auth.XXXXXX")"
+          payload="$(printf '{"email":"courier-smoke-%s@example.invalid","password":"synthetic-invalid-credential"}' "$GITHUB_RUN_ID")"
+          status="$(curl -sS --max-time 15 -o "$response" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" "$url/api/auth/login")"
+          if [[ "$status" != 400 && "$status" != 401 ]]; then
+            echo "Gateway authentication probe failed: HTTP $status"
+            rm -f "$response"
+            exit 1
+          fi
+          grep -Fiq 'Auth.InvalidCredentials' "$response"
+          rm -f "$response"
+          echo 'Gateway returned the expected invalid-credentials response for a synthetic account.'
   production:
     if: github.ref == 'refs/heads/master'
     needs: build

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2 — 2026-12-03 (candidate)
+- Exercise the documented Auth login contract with synthetic invalid credentials; require the actual invalid-credentials response rather than malformed JSON.
+
 ## 0.1.1 — 2026-12-03 (candidate)
 - Use existing Traefik ingress and shared Docker network instead of claiming its localhost port.
 - Validate isolated staging container and promote the exact image only on master; verify local route and public domain.
