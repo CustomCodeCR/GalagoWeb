@@ -1,3 +1,8 @@
+## [0.3.1] - 2026-12-03
+
+- Refresh the browser tab favicon with a fresh PNG icon link from the existing Courier SVG and primary token; ignore stale asynchronous renders and fall back to SVG if rasterization fails.
+- Apply cached branding before mounting, consistent with DholeWeb initialization. Add DOM lifecycle regression tests.
+
 ## [0.3.0] - 2026-12-03
 
 - Cache preferences by user in localStorage and versioned images in IndexedDB; remove periodic REST polling.
