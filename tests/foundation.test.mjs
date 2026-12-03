@@ -37,7 +37,7 @@ test('Courier restores base settings and independent branding', () => {
   const routes = read('src/core/router/index.ts')
   for (const path of ['settings/appearance','settings/shortcuts','settings/version-notifications']) assert.ok(routes.includes(path))
   assert.match(read('index.html'), /dhole-courier-cart\.svg/)
-  assert.match(read('index.html'), /DHOLE COURIER v__COURIER_VERSION__/)
+  assert.match(read('index.html'), /DHOLE COURIER · v__COURIER_VERSION__/)
   const cart = read('public/dhole-courier-cart.svg')
   assert.match(cart, /courier-symbol/)
   assert.doesNotMatch(cart, /dhole-wordmark|courier-wordmark/)
