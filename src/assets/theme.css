@@ -396,5 +396,6 @@ textarea {
 .dhole-brand-lockup svg #red { fill: var(--dh-primary); }
 .dhole-brand-lockup svg #black { fill: var(--dh-text); }
 
+.dhole-brand-lockup svg #courier-symbol,
 .dhole-brand-lockup svg #dhole-red-o { fill: var(--dh-primary); }
 .dhole-brand-lockup svg #dhole-black-letters, .dhole-brand-lockup svg #courier-wordmark { fill: var(--dh-text); }
