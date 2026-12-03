@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import dholeLogo from '@/assets/dhole-logo.svg?raw'
-import { courierFaviconUrl } from '@/core/utils/courierFavicon'
+import { refreshCourierFavicon } from '@/core/utils/courierFavicon'
 
 import { ClientBackgroundStorage } from '@/core/utils/clientBackgroundStorage'
 import { currentProfileIdentity, deleteProfileImage, readProfileImage, readUserProfile, saveProfileSection, uploadProfileImage, type ProfilePatch } from '@/core/services/userProfileService'
@@ -89,9 +89,7 @@ function applyBrandingCssVariables(settings: ClientBrandingSettings) {
   root.style.setProperty('--dh-primary-rgb', hexToRgb(color))
 
   // The browser tab is outside the CSS tree, so use the same normalized theme color.
-  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  const faviconUrl = courierFaviconUrl(dholeLogo, color)
-  if (favicon && faviconUrl && favicon.getAttribute('href') !== faviconUrl) favicon.setAttribute('href', faviconUrl)
+  refreshCourierFavicon(dholeLogo, color)
 }
 
 function applyBackgroundCss(imageUrl: string | null, overlayOpacity: number) {
