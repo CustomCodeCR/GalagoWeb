@@ -1,0 +1,8 @@
+name: galago-courier
+services:
+  web:
+    image: galago/courier-web:${COURIER_TAG:-0.1.0}
+    build: .
+    ports:
+      - "127.0.0.1:80:80"
+    restart: unless-stopped

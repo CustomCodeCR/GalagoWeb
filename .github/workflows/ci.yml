@@ -1,0 +1,25 @@
+name: Courier CI
+on:
+  push:
+    branches: [develop, master, 'feature/**']
+  pull_request:
+    branches: [develop, master]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.16.0'
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm test && pnpm build
+      - run: |
+          docker build --build-arg VITE_API_URL=https://dhole-api.customcodecr.com --build-arg VITE_RELEASE_CHANNEL=staging -t courier-ci .
+          docker run -d --rm --name courier-ci -p 127.0.0.1:18080:80 courier-ci
+          trap 'docker stop courier-ci || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18080/login | grep 'DHOLE COURIER'
+          curl -fsS http://127.0.0.1:18080/version.json | grep '0.1.0'
