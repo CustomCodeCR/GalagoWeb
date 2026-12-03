@@ -3,7 +3,7 @@
   "components": {
     "GalagoWeb": {
       "version": "0.3.0",
-      "previousVersion": "0.2.1"
+      "previousVersion": "0.2.2"
     },
     "GalagoCourierService": {
       "status": "planned"
