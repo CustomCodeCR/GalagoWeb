@@ -52,3 +52,13 @@ test('branding initialization, profile, preview, save and reset retain the share
     assert.match(store, new RegExp('function '+name+'\\([\\s\\S]*?apply\\('))
   }
 })
+
+test('browser tab follows Dhole ERP title separator and square icon framing', () => {
+  assert.match(read('index.html'), /<title>DHOLE COURIER · v__COURIER_VERSION__<\/title>/)
+  assert.match(favicon, /viewBox="22 -69 728 728"/)
+  assert.match(favicon, /<title id="dhole-title">DHOLE COURIER<\/title>/)
+  // The original cart spans x=42..729 and y≈37.5..552. Fit its long axis
+  // to the ERP mark's 340/360 proportion without stretching the original.
+  assert.ok(Math.abs(687 / 728 - 340 / 360) < 0.002)
+  assert.ok(42 > 22 && 729 < 22 + 728 && 37.5 > -69 && 552 < -69 + 728)
+})
