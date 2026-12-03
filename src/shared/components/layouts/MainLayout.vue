@@ -9,6 +9,7 @@ import DhWorkspaceTabs from '@/shared/components/organisms/DhWorkspaceTabs.vue'
 import DhCommandPalette, { type CommandItem } from '@/shared/components/organisms/DhCommandPalette.vue'
 import DhSplitRoutePane from '@/shared/components/organisms/DhSplitRoutePane.vue'
 import { useAuthStore } from '@/core/stores/authStore'
+import { currentProfileIdentity, profileWorkspace, queueProfileSection } from '@/core/services/userProfileService'
 import { useWorkspaceTabsStore } from '@/core/stores/workspaceTabsStore'
 import { useShortcutStore, eventToShortcut } from '@/core/stores/shortcutStore'
 import { useThemeStore } from '@/core/stores/themeStore'
@@ -34,7 +35,17 @@ const commands = computed<CommandItem[]>(() => [
 ].filter(item => (item.title + ' ' + (('description' in item) ? item.description : '')).toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())))
 function openSearch() { query.value = ''; commandOpen.value = true }
 function select(item: CommandItem) { commandOpen.value = false; void router.push(item.id) }
-watch(collapsed, v => localStorage.setItem('dhole.sidebar.collapsed', String(v)))
+let applyingProfile = false
+watch(profileWorkspace, profile => {
+  applyingProfile = true
+  collapsed.value = profile.sidebarCollapsed === true
+  applyingProfile = false
+}, { immediate: true, flush: 'sync' })
+watch(collapsed, v => {
+  if (applyingProfile) return
+  if (!currentProfileIdentity()) localStorage.setItem('dhole.sidebar.collapsed', String(v))
+  queueProfileSection('workspace', { sidebarCollapsed: v })
+}, { flush: 'sync' })
 watch(() => router.currentRoute.value.fullPath, () => { mobile.value = false })
 function logout() { auth.logout(); tabs.clear(); void router.replace('/login') }
 function handleShortcut(event: KeyboardEvent) {
