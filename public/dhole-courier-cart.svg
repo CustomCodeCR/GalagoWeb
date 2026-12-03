@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -80 760 760"><g id="courier-symbol" fill="#A90E19">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 -69 728 728" role="img" aria-labelledby="dhole-title">
+  <title id="dhole-title">DHOLE COURIER</title>
+  <g id="courier-symbol" fill="#A90E19">
     <path id="speed-top" d="M224 132 H323 Q290 157 290 208 H224 A38 38 0 0 1 224 132Z"/>
     <rect id="speed-middle" x="42" y="242" width="250" height="76" rx="38"/>
     <path id="speed-bottom" d="M166 346 H289 V422 H166 A38 38 0 0 1 166 346Z"/>
