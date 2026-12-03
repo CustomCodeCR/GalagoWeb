@@ -1,9 +1,9 @@
 {
-  "release": "0.1.3",
+  "release": "0.2.0",
   "components": {
     "GalagoWeb": {
-      "version": "0.1.3",
-      "previousVersion": "0.1.2"
+      "version": "0.2.0",
+      "previousVersion": "0.1.3"
     },
     "GalagoCourierService": {
       "status": "planned"
