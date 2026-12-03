@@ -45,3 +45,19 @@ test('Courier restores base settings and independent branding', () => {
   assert.doesNotMatch(read('src/core/stores/brandingStore.ts'), /ClientBrandingService/)
   assert.doesNotMatch(read('src/shared/components/organisms/DhTopbar.vue'), /NotificationsService\.markAllInboxRead/)
 })
+
+
+test('Courier uses the shared Auth profile and private invalidations before filtering courier events', () => {
+  const api=read('src/core/services/userProfileService.ts')
+  const sync=read('src/core/composables/useUserProfileSync.ts')
+  const rt=read('src/core/realtime/notificationRealtime.ts')
+  assert.match(api, /\/api\/auth\/profile\/me/)
+  assert.ok(sync.includes('currentProfileIdentity() !== identity'))
+  assert.ok(sync.includes('branding.resetProfileAppearance()'))
+  assert.ok(sync.includes('dhole:notification:realtime-connected'))
+  assert.ok(rt.indexOf("notification.notificationType === 'system.user-profile.changed'") < rt.indexOf('if (!isCourierNotification'))
+  assert.ok(rt.includes('notification.userId?.toLowerCase() !== auth.userId?.toLowerCase()'))
+  assert.ok(read('src/core/stores/brandingStore.ts').includes("uploadProfileImage('background', file)"))
+  assert.ok(read('src/core/stores/avatarMascotStore.ts').includes('await uploadProfileImage(kind, image)'))
+  assert.ok(read('nginx.conf').includes('client_max_body_size 25m'))
+})

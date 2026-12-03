@@ -1,3 +1,7 @@
+## [0.3.0] - 2026-12-03
+
+- Share authenticated personal profile, avatar, mascot, wallpaper, colors, locale, shortcuts and sidebar preferences with DholeWeb via the same Auth API. Reuse private SignalR invalidation and preserve Courier product identity. Support profile images up to 25 MB.
+
 # Changelog
 
 ## 0.2.1 — 2026-12-03 (candidate)
