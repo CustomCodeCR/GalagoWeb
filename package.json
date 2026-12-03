@@ -1,13 +1,13 @@
 {
   "name": "galagoweb",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vue-tsc --build && vite build",
+    "build": "vue-tsc --build && vite build && node scripts/write-build-manifest.mjs",
     "type-check": "vue-tsc --build",
-    "test": "node --test tests/foundation.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

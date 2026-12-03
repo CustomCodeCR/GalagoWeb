@@ -15,11 +15,11 @@ jobs:
         with:
           node-version: '24.16.0'
       - run: corepack enable && pnpm install --frozen-lockfile
-      - run: pnpm test && pnpm build
+      - run: pnpm test && VITE_BUILD_SHA="$GITHUB_SHA" pnpm build
       - run: |
-          docker build --build-arg VITE_API_URL=https://dhole-api.customcodecr.com --build-arg VITE_RELEASE_CHANNEL=staging -t courier-ci .
+          docker build --build-arg VITE_BUILD_SHA="$GITHUB_SHA" --build-arg VITE_API_URL=https://dhole-api.customcodecr.com --build-arg VITE_RELEASE_CHANNEL=staging -t courier-ci .
           docker run -d --rm --name courier-ci -p 127.0.0.1:18080:80 courier-ci
           trap 'docker stop courier-ci || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:18080/login | grep 'DHOLE COURIER'
-          curl -fsS http://127.0.0.1:18080/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
+          curl -fsS http://127.0.0.1:18080/version.json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["version"] == json.load(open("package.json"))["version"]; assert d["commit"] == __import__("os").environ["GITHUB_SHA"][:12]'
