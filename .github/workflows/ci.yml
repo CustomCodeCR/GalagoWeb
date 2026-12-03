@@ -1,7 +1,7 @@
 name: Courier CI
 on:
   push:
-    branches: [develop, master, 'feature/**']
+    branches: [develop, master, 'feature/**', 'fix/**']
   pull_request:
     branches: [develop, master]
 permissions:
@@ -22,4 +22,4 @@ jobs:
           trap 'docker stop courier-ci || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:18080/login | grep 'DHOLE COURIER'
-          curl -fsS http://127.0.0.1:18080/version.json | grep '0.1.0'
+          curl -fsS http://127.0.0.1:18080/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
