@@ -17,3 +17,11 @@ test('version and brand match', () => {
 test('original shared primitives exist', () => {
   for (const p of ['atoms/DhButton.vue','atoms/DhMultiSelect.vue','molecules/DhDataTable.vue','organisms/DhModal.vue','organisms/DhSidebar.vue']) assert.ok(existsSync('src/shared/components/'+p))
 })
+
+test('Courier uses the existing Traefik host listener, not another host port', () => {
+  const compose = read('compose.yml')
+  assert.doesNotMatch(compose, /^\s*ports:/m)
+  assert.match(compose, /courier\.logisticacastrofallas\.com/)
+  assert.match(compose, /traefik\.http\.services\.galago-courier\.loadbalancer\.server\.port=80/)
+  assert.match(read('nginx.conf'), /http:\/\/api-gateway:8080/)
+})
