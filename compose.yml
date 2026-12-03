@@ -1,7 +1,7 @@
 name: galago-courier
 services:
   web:
-    image: galago/courier-web:${COURIER_TAG:-0.2.1}
+    image: galago/courier-web:${COURIER_TAG:-0.2.2}
     restart: unless-stopped
     networks: [dhole]
     labels:
