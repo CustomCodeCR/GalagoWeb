@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 — 2026-12-03 (candidate)
+- Fix ingress readiness race: wait for Docker health, then Traefik discovery; test the actual router via an isolated staging hostname and verify production root, login and version.
+
 ## 0.1.2 — 2026-12-03 (candidate)
 - Exercise the documented Auth login contract with synthetic invalid credentials; require the actual invalid-credentials response rather than malformed JSON.
 
