@@ -61,3 +61,20 @@ test('Courier uses the shared Auth profile and private invalidations before filt
   assert.ok(read('src/core/stores/avatarMascotStore.ts').includes('await uploadProfileImage(kind, image)'))
   assert.ok(read('nginx.conf').includes('client_max_body_size 25m'))
 })
+
+
+test('Profile uses owner-keyed cache and revisioned binary images without periodic database polling', () => {
+  const readProfileFile = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8')
+  const cache = readProfileFile('core/utils/userProfileCache.ts')
+  const sync = readProfileFile('core/composables/useUserProfileSync.ts')
+  const service = readProfileFile('core/services/userProfileService.ts')
+  assert.ok(cache.includes("identity.split(':')[0]"))
+  assert.ok(cache.includes('localStorage.setItem(ownerKey(identity)'))
+  assert.ok(cache.includes('record?.fileName === String(version)'))
+  assert.ok(cache.includes('ClientBackgroundStorage.save'))
+  assert.ok(sync.includes('cacheOnly ? cached.snapshot : await readUserProfile()'))
+  assert.ok(sync.includes('if (cacheOnly) return undefined'))
+  assert.ok(sync.includes('dhole:notification:realtime-connected'))
+  assert.ok(!sync.includes('setInterval('))
+  assert.ok(service.includes('invalidateCachedProfile(identity)'))
+})

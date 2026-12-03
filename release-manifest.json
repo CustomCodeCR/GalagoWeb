@@ -14,7 +14,7 @@
     "version": "1.186.11",
     "commit": "99c18da12227b3681c3dc403ee599e69e74e43d8"
   },
-  "globalDholeRelease": "1.188.2-compatible; central registration pending",
+  "globalDholeRelease": "1.188.4",
   "deployment": {
     "publicOrigin": "https://courier.logisticacastrofallas.com",
     "ingress": "existing Traefik localhost:80",
@@ -35,5 +35,10 @@
     "repository": "CustomCodeCR/DholeWeb",
     "version": "1.188.2",
     "commit": "6e0328a7063fd791f91d6f347a8d6016846c847f"
+  },
+  "profileCache": {
+    "preferences": "localStorage",
+    "images": "IndexedDB",
+    "refresh": "realtime invalidation and reconnect"
   }
 }
