@@ -1,3 +1,9 @@
+## [0.3.2] - 2026-12-03
+
+- Keep the browser favicon permanently in the original SVG red (#A90E19), matching DholeWeb's static favicon policy; remove runtime favicon recoloring and preserve dynamic in-app branding.
+- Match Dhole ERP browser tab title separator (· v), square icon canvas, optical width and accessible SVG title without stretching the Courier cart.
+- Verify original cart geometry, a single versioned favicon link and independence from profile and theme updates.
+
 ## [0.3.1] - 2026-12-03
 
 - Refresh the browser tab favicon with a fresh PNG icon link from the existing Courier SVG and primary token; ignore stale asynchronous renders and fall back to SVG if rasterization fails.
