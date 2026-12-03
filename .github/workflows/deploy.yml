@@ -59,16 +59,22 @@ jobs:
           docker network inspect dhole-staging >/dev/null
           name="galago-courier-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-          docker run -d --name "$name" --network dhole-staging -p 127.0.0.1::80 "galago/courier-web:$GITHUB_SHA"
-          port="$(docker port "$name" 80/tcp | sed -n 's/^127\.0\.0\.1://p')"
-          test -n "$port"
-          url="http://127.0.0.1:$port"
-          for i in $(seq 1 20); do curl -fsS "$url/health" && break; sleep 1; done
-          curl -fsS "$url/login" | grep -F 'DHOLE COURIER'
-          curl -fsS "$url/version.json" | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
+          host="$name.invalid"
+          docker run -d --name "$name" --network dhole-staging \
+            --label traefik.enable=true \
+            --label traefik.docker.network=dhole-staging \
+            --label "traefik.http.routers.$name.rule=Host(\`$host\`)" \
+            --label "traefik.http.routers.$name.entrypoints=web" \
+            --label "traefik.http.routers.$name.service=$name" \
+            --label "traefik.http.services.$name.loadbalancer.server.port=80" \
+            "galago/courier-web:$GITHUB_SHA"
+          url=http://127.0.0.1
+          bash scripts/wait-for-ingress.sh "$name" "$host"
+          curl -fsS -H "Host: $host" "$url/login" | grep -F 'DHOLE COURIER'
+          curl -fsS -H "Host: $host" "$url/version.json" | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
           response="$(mktemp "$RUNNER_TEMP/courier-auth.XXXXXX")"
           payload="$(printf '{"email":"courier-smoke-%s@example.invalid","password":"synthetic-invalid-credential"}' "$GITHUB_RUN_ID")"
-          status="$(curl -sS --max-time 15 -o "$response" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" "$url/api/auth/login")"
+          status="$(curl -sS --max-time 15 -o "$response" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" -H "Host: $host" "$url/api/auth/login")"
           if [[ "$status" != 400 && "$status" != 401 ]]; then
             echo "Gateway authentication probe failed: HTTP $status"
             rm -f "$response"
@@ -112,7 +118,10 @@ jobs:
           if [[ -n "$old" && "$old_image" != galago/courier-web:* ]]; then echo 'Unexpected previous image; refusing deployment'; exit 1; fi
           trap 'rollback' ERR
           COURIER_TAG="$GITHUB_SHA" docker compose -f compose.yml up -d --no-build --no-deps web
-          for i in $(seq 1 30); do curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/health && break; sleep 1; done
+          container="$(COURIER_TAG="$GITHUB_SHA" docker compose -f compose.yml ps -q web)"
+          test -n "$container"
+          bash scripts/wait-for-ingress.sh "$container" courier.logisticacastrofallas.com
+          curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/ | grep -F 'DHOLE COURIER'
           curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/login | grep -F 'DHOLE COURIER'
           curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
           trap - ERR
@@ -120,5 +129,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          curl -fsS --retry 3 --max-time 15 https://courier.logisticacastrofallas.com/ | grep -F 'DHOLE COURIER'
           curl -fsS --retry 3 --max-time 15 https://courier.logisticacastrofallas.com/login | grep -F 'DHOLE COURIER'
           curl -fsS --max-time 15 https://courier.logisticacastrofallas.com/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
