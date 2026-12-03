@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { currentProfileIdentity, queueProfileSection, type ProfilePatch } from '@/core/services/userProfileService'
 
 export type ShortcutAction =
   | 'global.search'
@@ -21,6 +22,7 @@ const MODIFIER_KEYS = new Set(['control', 'ctrl', 'shift', 'alt', 'meta', 'cmd',
 
 const defaultShortcuts: ShortcutDefinition[] = [
   { action: 'global.search', label: 'Buscar global', keys: 'ctrl+k' },
+  { action: 'record.create', label: 'Nuevo registro', keys: 'ctrl+n' },
   { action: 'record.save', label: 'Guardar registro', keys: 'ctrl+s' },
   { action: 'tab.close', label: 'Cerrar pestaña', keys: 'ctrl+w' },
   { action: 'tab.closeAll', label: 'Cerrar todas las pestañas', keys: 'ctrl+alt+w' },
@@ -98,8 +100,20 @@ export const useShortcutStore = defineStore('shortcuts', {
   },
 
   actions: {
+    applyProfile(data: ProfilePatch = {}) {
+      const items = Array.isArray(data.shortcuts) ? data.shortcuts as Partial<ShortcutDefinition>[] : []
+      this.shortcuts = defaultShortcuts.map(base => {
+        const custom = items.find(item => item && item.action === base.action)
+        return { ...base, keys: typeof custom?.keys === 'string' ? normalizeKeys(custom.keys) || base.keys : base.keys }
+      })
+    },
+    importLegacyPreferences() {
+      this.shortcuts = loadShortcuts()
+      this.save()
+    },
     save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.shortcuts))
+      if (!currentProfileIdentity()) localStorage.setItem(STORAGE_KEY, JSON.stringify(this.shortcuts))
+      queueProfileSection('shortcuts', { shortcuts: this.shortcuts })
     },
 
     updateShortcut(action: ShortcutAction, keys: string) {
