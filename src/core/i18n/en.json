@@ -1,10 +1,10 @@
 {
   "app": {
     "name": "DHOLE COURIER",
-    "meaning": "DHOLE COURIER",
-    "subtitle": "DHOLE COURIER",
-    "updateRequiredTitle": "DHOLE ERP update required",
-    "updateRequiredDescription": "A new DHOLE ERP version (v{version}) is available. Refresh to use the latest improvements.",
+    "meaning": "Digital Hub for Operations, Logistics & Ecosystem",
+    "subtitle": "Courier logistics platform",
+    "updateRequiredTitle": "DHOLE COURIER update required",
+    "updateRequiredDescription": "A new DHOLE COURIER version (v{version}) is available. Refresh to use the latest improvements.",
     "updateRequiredUnsaved": "If you are editing a form, save your changes before refreshing.",
     "updateNow": "Update now",
     "updateLater": "Later",
@@ -81,7 +81,7 @@
     "rowsPerPage": "Rows per page"
   },
   "topbar": {
-    "searchPlaceholder": "Search records, codes, customers, users and modules...",
+    "searchPlaceholder": "Search pages and settings...",
     "searchingRecords": "Searching available modules...",
     "records": "Records",
     "navigationResults": "Navigation",
@@ -100,7 +100,7 @@
     "markAllRead": "Mark all as read",
     "loadingNotifications": "Loading notifications...",
     "noNotifications": "No notifications",
-    "noNotificationsHint": "Important system alerts will appear here.",
+    "noNotificationsHint": "Courier notifications will appear here.",
     "newNotification": "New notification",
     "loadingPrevious": "Loading...",
     "viewPrevious": "View earlier",
@@ -442,7 +442,7 @@
     "environmentRecovery": "Regenerate environment data",
     "environmentRecoveryDescription": "Recreate initial data from the current production or staging .env.",
     "systemVersion": "System version",
-    "systemVersionDescription": "Installed DHOLE ERP Web release and build information. Uses MAJOR.MINOR.PATCH.",
+    "systemVersionDescription": "Installed DHOLE COURIER Web release and build information. Uses MAJOR.MINOR.PATCH.",
     "versionChannel": "Environment",
     "versionCommit": "Build",
     "backToSettings": "Back to Settings"
@@ -2182,6 +2182,7 @@
   "courier": {
     "home": "Home",
     "title": "Dhole Courier",
-    "empty": "Workspace ready for future modules."
+    "empty": "Workspace ready for future modules.",
+    "versionNoticeHelp": "This browser's preference for Courier update notices."
   }
 }

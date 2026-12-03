@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 — 2026-12-03 (candidate)
+- Publish the actual build commit in version.json; test new release, rebuild, rollback and invalid manifest handling.
+- Reconcile update notices on scoped SignalR notifications as well as reconnect, focus and periodic checks.
+
+## 0.2.0 — 2026-12-03 (candidate)
+- Restore basic DH workspace configuration, appearance, mascot, shortcuts, search, Courier-only inbox and update notices.
+- Restore brand meaning, standalone red cart favicon and build-derived browser title.
+- Keep appearance and update preferences local to Courier; exclude ERP administration and business modules.
+
 ## 0.1.3 — 2026-12-03 (candidate)
 - Fix ingress readiness race: wait for Docker health, then Traefik discovery; test the actual router via an isolated staging hostname and verify production root, login and version.
 

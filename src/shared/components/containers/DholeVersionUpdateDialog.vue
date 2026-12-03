@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RefreshCw, AlertCircle } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { APP_VERSION, APP_COMMIT } from '@/core/version'
 import DhButton from '@/shared/components/atoms/DhButton.vue'
 import { useVersionUpdateNotificationStore } from '@/core/stores/versionUpdateNotificationStore'
 import {
@@ -14,8 +15,8 @@ import {
 const { t } = useI18n()
 const notificationSettings = useVersionUpdateNotificationStore()
 const currentBuild: WebBuildVersion = {
-  version: __DHOLE_WEB_VERSION__,
-  commit: (import.meta.env.VITE_BUILD_SHA ?? '').slice(0, 12),
+  version: APP_VERSION,
+  commit: APP_COMMIT,
 }
 const availableBuild = ref<WebBuildVersion | null>(null)
 const dismissedKey = ref<string | null>(null)
@@ -72,6 +73,7 @@ onMounted(() => {
   window.addEventListener('online', checkWhenVisible)
   // Reconcile after SignalR reconnect; periodic REST polling remains the offline fallback.
   window.addEventListener('dhole:notification:realtime-connected', checkWhenVisible)
+  window.addEventListener('dhole:notification:received', checkWhenVisible)
   window.addEventListener('dhole:version-update-policy:changed', checkWhenVisible)
 })
 
@@ -82,6 +84,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('focus', checkWhenVisible)
   window.removeEventListener('online', checkWhenVisible)
   window.removeEventListener('dhole:notification:realtime-connected', checkWhenVisible)
+  window.removeEventListener('dhole:notification:received', checkWhenVisible)
   window.removeEventListener('dhole:version-update-policy:changed', checkWhenVisible)
 })
 </script>

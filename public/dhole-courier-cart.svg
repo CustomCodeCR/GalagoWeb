@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -80 760 760"><g id="courier-symbol" fill="#A90E19">
+    <path id="speed-top" d="M224 132 H323 Q290 157 290 208 H224 A38 38 0 0 1 224 132Z"/>
+    <rect id="speed-middle" x="42" y="242" width="250" height="76" rx="38"/>
+    <path id="speed-bottom" d="M166 346 H289 V422 H166 A38 38 0 0 1 166 346Z"/>
+    <path id="parcel-top" d="M478 48 Q516 27 554 48 L657 106 Q689 125 657 144 L550 203 Q516 222 482 203 L375 144 Q343 125 375 106Z"/>
+    <path id="parcel-left" d="M313 186 Q313 145 350 165 L482 240 Q503 252 503 277 V464 Q503 486 479 478 Q455 469 447 462 A91 91 0 0 0 341 406 Q313 390 313 357Z"/>
+    <path id="parcel-right" d="M529 277 Q529 252 550 240 L682 165 Q719 145 719 186 V357 Q719 390 691 406 A91 91 0 0 0 585 462 Q577 469 553 478 Q529 486 529 464Z"/>
+    <circle id="wheel-left" cx="368" cy="487" r="65"/>
+    <circle id="wheel-right" cx="664" cy="487" r="65"/>
+  </g></svg>
