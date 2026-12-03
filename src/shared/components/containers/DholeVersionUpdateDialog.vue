@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RefreshCw, AlertCircle } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { APP_VERSION } from '@/core/version'
 import DhButton from '@/shared/components/atoms/DhButton.vue'
 import { useVersionUpdateNotificationStore } from '@/core/stores/versionUpdateNotificationStore'
 import {
@@ -14,7 +15,7 @@ import {
 const { t } = useI18n()
 const notificationSettings = useVersionUpdateNotificationStore()
 const currentBuild: WebBuildVersion = {
-  version: __DHOLE_WEB_VERSION__,
+  version: APP_VERSION,
   commit: (import.meta.env.VITE_BUILD_SHA ?? '').slice(0, 12),
 }
 const availableBuild = ref<WebBuildVersion | null>(null)

@@ -1,3 +1,4 @@
+import { isCourierNotification } from '@/core/realtime/courierNotificationScope'
 import { useAuthStore } from '@/core/stores/authStore'
 import { useToastStore } from '@/core/stores/toastStore'
 
@@ -142,7 +143,7 @@ function websocketUrl(hubUrl: URL, connectionToken: string, ticket: string) {
 
 const courierEventIds = new Set<string>()
 function handleNotification(notification: SystemNotificationPush) {
-  if (!/^(courier|galago\.courier)\./i.test(notification.notificationType)) return
+  if (!isCourierNotification(notification.notificationType)) return
   if (courierEventIds.has(notification.notificationId)) return
   courierEventIds.add(notification.notificationId)
   if (courierEventIds.size > 512) {

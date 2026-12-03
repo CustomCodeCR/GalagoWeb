@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { Languages, LogOut, Menu, Moon, Sun } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Bell, CheckCheck, Languages, LoaderCircle, LogOut, Menu, Moon, Search, Settings, Sun, UserRoundX } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { APP_VERSION, APP_CHANNEL, APP_VERSION_DETAIL } from '@/core/version'
 import DhIconButton from '@/shared/components/atoms/DhIconButton.vue'
 import DhAvatar from '@/shared/components/atoms/DhAvatar.vue'
@@ -11,20 +12,156 @@ import { useAvatarMascotStore } from '@/core/stores/avatarMascotStore'
 import { useThemeStore } from '@/core/stores/themeStore'
 import { useLocale } from '@/core/stores/locale'
 import { useAuthStore } from '@/core/stores/authStore'
+import { useShortcutStore } from '@/core/stores/shortcutStore'
+import { NotificationsService } from '@/core/services/notificationsService'
+import type { NotificationInboxItemDto } from '@/core/interfaces/notifications'
+
 const { t } = useI18n()
+const router = useRouter()
 const themeStore = useThemeStore()
 const localeStore = useLocale()
 const authStore = useAuthStore()
-const emit = defineEmits<{ navigation: []; logout: [] }>()
+const shortcutStore = useShortcutStore()
+const emit = defineEmits<{ search: []; logout: []; navigation: [] }>()
+
 const displayName = computed(() => authStore.userDisplayName || t('topbar.unknownUser'))
 const displayEmail = computed(() => authStore.email || t('topbar.activeSession'))
 const avatarTapTrigger = ref(0)
 const avatarAppearance = useAvatarAppearanceStore()
 const avatarMascot = useAvatarMascotStore()
-watch(() => authStore.userId, id => avatarAppearance.selectUser(id), { immediate: true })
+watch(() => authStore.userId, (id) => avatarAppearance.selectUser(id), { immediate: true })
 onMounted(() => avatarAppearance.start())
 onBeforeUnmount(() => avatarAppearance.stop())
+const searchShortcut = computed(() => shortcutStore.byAction('global.search')?.keys ?? 'ctrl+k')
+
+const inboxRoot = ref<HTMLElement | null>(null)
+const inboxPanel = ref<HTMLElement | null>(null)
+const inboxOpen = ref(false)
+const inboxLoading = ref(false)
+const inboxLoadingMore = ref(false)
+const inboxItems = ref<NotificationInboxItemDto[]>([])
+const allCourierItems = ref<NotificationInboxItemDto[]>([])
+const inboxPageSize = 20
+const inboxTotal = ref(0)
+const unreadCount = ref(0)
+const expandedRecipientId = ref<string | null>(null)
+const stoppingImpersonation = ref(false)
+const hasMoreNotifications = computed(() => inboxItems.value.length < inboxTotal.value)
+const unreadBadge = computed(() => unreadCount.value > 99 ? '99+' : String(unreadCount.value))
+
+async function refreshInbox() {
+  if (inboxLoading.value) return
+  inboxLoading.value = true
+  try {
+    const items = await NotificationsService.browseCourierInbox()
+    allCourierItems.value = items
+    inboxItems.value = allCourierItems.value.slice(0, inboxPageSize)
+    inboxTotal.value = items.length
+    unreadCount.value = items.filter(item => !item.readAtUtc).length
+  } catch {
+    // The realtime toast remains available; the inbox will retry the next time it is opened.
+  } finally {
+    inboxLoading.value = false
+  }
+}
+
+async function loadMoreNotifications() {
+  if (inboxLoadingMore.value || !hasMoreNotifications.value) return
+  inboxLoadingMore.value = true
+  try {
+    inboxItems.value = allCourierItems.value.slice(0, inboxItems.value.length + inboxPageSize)
+  } finally {
+    inboxLoadingMore.value = false
+  }
+}
+
+async function persistNotificationRead(item: NotificationInboxItemDto) {
+  if (item.readAtUtc) return
+  try {
+    await NotificationsService.markInboxRead(item.recipientId)
+    item.readAtUtc = new Date().toISOString()
+    unreadCount.value = Math.max(0, unreadCount.value - 1)
+  } catch {
+    // Leave it unread so the user can retry if the request failed.
+  }
+}
+
+async function openNotification(item: NotificationInboxItemDto) {
+  // Older/generic notifications without a real destination remain expandable.
+  expandedRecipientId.value = expandedRecipientId.value === item.recipientId ? null : item.recipientId
+  await persistNotificationRead(item)
+}
+
+async function markAllNotificationsRead() {
+  if (unreadCount.value <= 0) return
+  try {
+    await Promise.all(allCourierItems.value.filter(item => !item.readAtUtc).map(persistNotificationRead))
+    unreadCount.value = allCourierItems.value.filter(item => !item.readAtUtc).length
+  } catch {
+    // Leave the current state untouched if persistence fails.
+  }
+}
+
+function toggleInbox() {
+  inboxOpen.value = !inboxOpen.value
+  if (inboxOpen.value) void refreshInbox()
+}
+
+function openSettings() {
+  inboxOpen.value = false
+  void router.push('/settings')
+}
+
+async function stopImpersonation() {
+  if (stoppingImpersonation.value || !authStore.isImpersonating) return
+
+  stoppingImpersonation.value = true
+  try {
+    await authStore.stopImpersonation()
+    await router.push('/')
+  } finally {
+    stoppingImpersonation.value = false
+  }
+}
+
+function formatNotificationDate(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(localeStore.locale === 'en' ? 'en-US' : 'es-CR', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function handleOutsidePointer(event: PointerEvent) {
+  if (!inboxOpen.value) return
+  const target = event.target
+  if (!(target instanceof Node)) return
+
+  if (inboxRoot.value?.contains(target) || inboxPanel.value?.contains(target)) return
+  inboxOpen.value = false
+}
+
+function handleRealtimeNotification() {
+  void refreshInbox()
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleOutsidePointer)
+  window.addEventListener('dhole:notification:received', handleRealtimeNotification)
+  window.addEventListener('dhole:notification:realtime-connected', handleRealtimeNotification)
+  void refreshInbox()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleOutsidePointer)
+  window.removeEventListener('dhole:notification:received', handleRealtimeNotification)
+  window.removeEventListener('dhole:notification:realtime-connected', handleRealtimeNotification)
+})
 </script>
+
 <template>
   <header
     class="dh-app-topbar sticky top-2 z-30 mx-2 flex min-h-16 min-w-0 items-center gap-1.5 rounded-[26px] border border-[var(--dh-border)] bg-[var(--dh-shell)] px-2 py-2 shadow-[var(--dh-shadow-md)] backdrop-blur-2xl sm:top-4 sm:mx-4 sm:min-h-[76px] sm:rounded-[34px] sm:px-4"
@@ -37,9 +174,151 @@ onBeforeUnmount(() => avatarAppearance.stop())
       @click="emit('navigation')"
     />
 
+    <button
+      type="button"
+      class="group flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[20px] border border-[var(--dh-border)] bg-[var(--dh-input)] px-3 text-left text-sm font-semibold text-[var(--dh-text-muted)] shadow-[var(--dh-shadow-sm)] transition hover:border-[var(--dh-primary)] hover:bg-[var(--dh-card-hover)] sm:h-12 sm:gap-3 sm:rounded-[22px] sm:px-4 lg:max-w-[460px]"
+      :aria-label="t('topbar.searchPlaceholder')"
+      @click="emit('search')"
+    >
+      <Search class="h-4 w-4 shrink-0 text-[var(--dh-primary)]" />
+      <span class="hidden truncate sm:block">{{ t('topbar.searchPlaceholder') }}</span>
+      <span class="truncate sm:hidden">{{ t('common.search') }}</span>
+      <kbd class="ml-auto hidden rounded-xl border border-[var(--dh-border)] bg-white/70 px-2 py-1 text-[10px] font-black uppercase text-[var(--dh-text-muted)] dark:bg-white/10 md:block">
+        {{ searchShortcut }}
+      </kbd>
+    </button>
+
+
     <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+      <div
+        v-if="authStore.isImpersonating"
+        class="flex min-w-0 items-center gap-1.5 rounded-[18px] border border-amber-400/50 bg-amber-400/10 p-1 text-amber-700 dark:text-amber-300 sm:px-2"
+      >
+        <span class="hidden max-w-40 truncate text-xs font-black lg:block">
+          {{ t('topbar.impersonating', { name: displayName }) }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-1.5 rounded-[14px] px-2 text-xs font-black transition hover:bg-amber-400/20"
+          :disabled="stoppingImpersonation"
+          :title="t('topbar.stopImpersonation')"
+          @click="stopImpersonation"
+        >
+          <LoaderCircle v-if="stoppingImpersonation" class="h-4 w-4 animate-spin" />
+          <UserRoundX v-else class="h-4 w-4" />
+          <span class="hidden md:inline">{{ t('topbar.stopImpersonation') }}</span>
+        </button>
+      </div>
+
       <DhIconButton :icon="Languages" :label="t('topbar.language')" variant="secondary" @click="localeStore.toggleLocale()" />
       <DhIconButton :icon="themeStore.resolvedTheme === 'dark' ? Sun : Moon" :label="t('topbar.theme')" variant="secondary" class="dh-topbar-optional-mobile" @click="themeStore.toggleTheme()" />
+      <DhIconButton :icon="Settings" :label="t('topbar.settings')" :title="`${t('topbar.settings')} · ${APP_VERSION_DETAIL}`" variant="secondary" class="dh-topbar-settings-mobile" @click="openSettings" />
+
+      <div ref="inboxRoot" class="relative">
+        <div class="relative">
+          <DhIconButton
+            :icon="Bell"
+            :label="t('topbar.notifications')"
+            variant="secondary"
+            @click="toggleInbox"
+          />
+          <span
+            v-if="unreadCount > 0"
+            class="pointer-events-none absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--dh-primary)] px-1 text-[10px] font-black text-white shadow-sm"
+          >
+            {{ unreadBadge }}
+          </span>
+        </div>
+      </div>
+
+      <Teleport to="body">
+        <section
+          v-if="inboxOpen"
+          ref="inboxPanel"
+          class="fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] top-[calc(env(safe-area-inset-top)+5rem)] z-[100] flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-[var(--dh-border)] bg-[var(--dh-card-solid)] shadow-[var(--dh-shadow-lg)] sm:bottom-auto sm:left-auto sm:right-4 sm:top-[6.25rem] sm:max-h-[72vh] sm:w-[430px]"
+        >
+          <div class="flex min-w-0 items-center justify-between gap-2 border-b border-[var(--dh-border)] px-3 py-3 sm:gap-3 sm:px-4">
+            <div class="min-w-0 flex-1">
+              <h2 class="truncate text-sm font-black text-[var(--dh-text)]">{{ t('topbar.notificationCenter') }}</h2>
+              <p class="truncate text-xs font-semibold text-[var(--dh-text-muted)]">
+                {{ unreadCount > 0 ? t('topbar.unreadCount', { count: unreadCount }) : t('topbar.allCaughtUp') }}
+              </p>
+            </div>
+            <button
+              v-if="unreadCount > 0"
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-[11px] font-black text-[var(--dh-primary)] transition hover:bg-[var(--dh-card-hover)] sm:px-2.5 sm:text-xs"
+              @click="markAllNotificationsRead"
+            >
+              <CheckCheck class="h-4 w-4 shrink-0" />
+              <span>{{ t('topbar.markAllRead') }}</span>
+            </button>
+          </div>
+
+          <div class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-2">
+            <div v-if="inboxLoading && inboxItems.length === 0" class="flex items-center justify-center gap-2 py-10 text-sm font-semibold text-[var(--dh-text-muted)]">
+              <LoaderCircle class="h-4 w-4 animate-spin" />
+              {{ t('topbar.loadingNotifications') }}
+            </div>
+
+            <div v-else-if="inboxItems.length === 0" class="px-4 py-10 text-center">
+              <Bell class="mx-auto mb-3 h-7 w-7 text-[var(--dh-text-muted)]" />
+              <p class="text-sm font-black text-[var(--dh-text)]">{{ t('topbar.noNotifications') }}</p>
+              <p class="mt-1 text-xs font-semibold text-[var(--dh-text-muted)]">{{ t('topbar.noNotificationsHint') }}</p>
+            </div>
+
+            <div v-else class="space-y-1.5">
+              <button
+                v-for="item in inboxItems"
+                :key="item.recipientId"
+                type="button"
+                class="w-full min-w-0 overflow-hidden rounded-[18px] border px-3 py-3 text-left transition hover:bg-[var(--dh-card-hover)]"
+                :class="item.readAtUtc ? 'border-transparent bg-transparent' : 'border-[var(--dh-border)] bg-[var(--dh-card)]'"
+                @click="openNotification(item)"
+              >
+                <div class="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                  <span
+                    class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                    :class="item.readAtUtc ? 'bg-[var(--dh-border)]' : 'bg-[var(--dh-primary)]'"
+                  />
+                  <div class="min-w-0 flex-1 overflow-hidden">
+                    <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                      <p
+                        class="min-w-0 break-words text-sm leading-5 text-[var(--dh-text)] [overflow-wrap:anywhere]"
+                        :class="item.readAtUtc ? 'font-bold' : 'font-black'"
+                      >
+                        {{ item.subject || t('topbar.newNotification') }}
+                      </p>
+                      <time class="shrink-0 whitespace-nowrap text-[10px] font-bold text-[var(--dh-text-muted)]">
+                        {{ formatNotificationDate(item.createdAtUtc) }}
+                      </time>
+                    </div>
+                    <p
+                      v-if="item.body"
+                      class="mt-1 min-w-0 whitespace-pre-line break-words text-xs font-semibold leading-5 text-[var(--dh-text-muted)] [overflow-wrap:anywhere]"
+                      :class="expandedRecipientId === item.recipientId ? '' : 'max-h-10 overflow-hidden'"
+                    >
+                      {{ item.body }}
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                v-if="hasMoreNotifications"
+                type="button"
+                class="mt-2 flex w-full items-center justify-center gap-2 rounded-[16px] border border-[var(--dh-border)] px-3 py-2.5 text-xs font-black text-[var(--dh-text-muted)] transition hover:bg-[var(--dh-card-hover)] hover:text-[var(--dh-text)]"
+                :disabled="inboxLoadingMore"
+                @click="loadMoreNotifications"
+              >
+                <LoaderCircle v-if="inboxLoadingMore" class="h-4 w-4 animate-spin" />
+                {{ inboxLoadingMore ? t('topbar.loadingPrevious') : t('topbar.viewPrevious') }}
+              </button>
+            </div>
+          </div>
+        </section>
+      </Teleport>
+
       <DhCard
         as="div"
         padding="compact"
