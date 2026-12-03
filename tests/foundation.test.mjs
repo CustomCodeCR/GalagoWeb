@@ -25,3 +25,10 @@ test('Courier uses the existing Traefik host listener, not another host port', (
   assert.match(compose, /traefik\.http\.services\.galago-courier\.loadbalancer\.server\.port=80/)
   assert.match(read('nginx.conf'), /http:\/\/api-gateway:8080/)
 })
+
+test('ingress waits for health and verifies actual Traefik host', () => {
+  assert.match(read('Dockerfile'), /HEALTHCHECK --interval=5s/)
+  assert.match(read('scripts/wait-for-ingress.sh'), /State.Health.Status/)
+  assert.match(read('scripts/wait-for-ingress.sh'), /Host: \$host/)
+  assert.match(read('.github/workflows/deploy.yml'), /host="\$name.invalid"/)
+})
