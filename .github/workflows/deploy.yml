@@ -1,0 +1,124 @@
+name: Courier deployment
+on:
+  push:
+    branches: [develop, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: galago-courier-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and validate exact release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == master ]]; then
+            api=https://api.logisticacastrofallas.com
+            channel=production
+          else
+            api=https://dhole-api.customcodecr.com
+            channel=staging
+          fi
+          docker build --build-arg VITE_API_URL="$api" --build-arg VITE_RELEASE_CHANNEL="$channel" --build-arg VITE_BUILD_SHA="$GITHUB_SHA" -t "galago/courier-web:$GITHUB_SHA" .
+          mkdir -p image-bundle
+          docker save "galago/courier-web:$GITHUB_SHA" | gzip -1 > image-bundle/image.tar.gz
+          (cd image-bundle && sha256sum image.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: courier-image-${{ github.sha }}
+          path: image-bundle/
+          retention-days: 3
+          compression-level: 0
+  staging:
+    if: github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: dhole-staging
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: courier-image-${{ github.sha }}
+          path: image-bundle
+      - name: Verify isolated staging container
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/state/dhole-deploy-locks"
+          exec 9>"$HOME/.local/state/dhole-deploy-locks/host-infrastructure.lock"
+          flock -s -w 120 9
+          (cd image-bundle && sha256sum -c SHA256SUMS)
+          docker load -i image-bundle/image.tar.gz
+          docker network inspect dhole-staging >/dev/null
+          name="galago-courier-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network dhole-staging -p 127.0.0.1::80 "galago/courier-web:$GITHUB_SHA"
+          port="$(docker port "$name" 80/tcp | sed -n 's/^127\.0\.0\.1://p')"
+          test -n "$port"
+          url="http://127.0.0.1:$port"
+          for i in $(seq 1 20); do curl -fsS "$url/health" && break; sleep 1; done
+          curl -fsS "$url/login" | grep -F 'DHOLE COURIER'
+          curl -fsS "$url/version.json" | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
+          response="$(mktemp "$RUNNER_TEMP/courier-auth.XXXXXX")"
+          payload="$(printf '{"email":"courier-smoke-%s@example.invalid","password":"synthetic-invalid-credential"}' "$GITHUB_RUN_ID")"
+          status="$(curl -sS --max-time 15 -o "$response" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" "$url/api/auth/login")"
+          if [[ "$status" != 400 && "$status" != 401 ]]; then
+            echo "Gateway authentication probe failed: HTTP $status"
+            rm -f "$response"
+            exit 1
+          fi
+          grep -Fiq 'Auth.InvalidCredentials' "$response"
+          rm -f "$response"
+          echo 'Gateway returned the expected invalid-credentials response for a synthetic account.'
+  production:
+    if: github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: dhole-production
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: courier-image-${{ github.sha }}
+          path: image-bundle
+      - name: Deploy Courier only and verify host route
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/state/dhole-deploy-locks"
+          exec 9>"$HOME/.local/state/dhole-deploy-locks/host-infrastructure.lock"
+          flock -s -w 120 9
+          (cd image-bundle && sha256sum -c SHA256SUMS)
+          docker load -i image-bundle/image.tar.gz
+          docker network inspect dhole >/dev/null
+          docker inspect traefik --format '{{.State.Running}}' | grep -Fx true
+          old="$(COURIER_TAG="$GITHUB_SHA" docker compose -f compose.yml ps -q web)"
+          old_image=""
+          if [[ -n "$old" ]]; then old_image="$(docker inspect --format '{{.Config.Image}}' "$old")"; fi
+          rollback() {
+            if [[ "$old_image" == galago/courier-web:* ]]; then
+              COURIER_TAG="${old_image#galago/courier-web:}" docker compose -f compose.yml up -d --no-build --no-deps web
+            elif [[ -z "$old" ]]; then
+              COURIER_TAG="$GITHUB_SHA" docker compose -f compose.yml rm -s -f web
+            fi
+          }
+          if [[ -n "$old" && "$old_image" != galago/courier-web:* ]]; then echo 'Unexpected previous image; refusing deployment'; exit 1; fi
+          trap 'rollback' ERR
+          COURIER_TAG="$GITHUB_SHA" docker compose -f compose.yml up -d --no-build --no-deps web
+          for i in $(seq 1 30); do curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/health && break; sleep 1; done
+          curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/login | grep -F 'DHOLE COURIER'
+          curl -fsS -H 'Host: courier.logisticacastrofallas.com' http://127.0.0.1/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'
+          trap - ERR
+      - name: Verify public HTTPS mapping
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --max-time 15 https://courier.logisticacastrofallas.com/login | grep -F 'DHOLE COURIER'
+          curl -fsS --max-time 15 https://courier.logisticacastrofallas.com/version.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == json.load(open("package.json"))["version"]'

@@ -1,0 +1,16 @@
+name: galago-courier
+services:
+  web:
+    image: galago/courier-web:${COURIER_TAG:-0.1.2}
+    restart: unless-stopped
+    networks: [dhole]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dhole"
+      - "traefik.http.routers.galago-courier.rule=Host(`courier.logisticacastrofallas.com`)"
+      - "traefik.http.routers.galago-courier.entrypoints=web"
+      - "traefik.http.routers.galago-courier.service=galago-courier"
+      - "traefik.http.services.galago-courier.loadbalancer.server.port=80"
+networks:
+  dhole:
+    external: true

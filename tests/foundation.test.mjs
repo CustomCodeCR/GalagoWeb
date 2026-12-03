@@ -1,0 +1,27 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+const read = p => readFileSync(p,'utf8')
+test('no business modules or legacy router', () => {
+  assert.equal(existsSync('src/modules'), false)
+  const routes = read('src/core/router/index.ts')
+  assert.doesNotMatch(routes, /\/pricing|\/crm|\/srm|\/operations/)
+})
+test('version and brand match', () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.version, JSON.parse(read('public/version.json')).version)
+  assert.equal(pkg.version, JSON.parse(read('release-manifest.json')).components.GalagoWeb.version)
+  assert.match(read('src/assets/dhole-logo.svg'), /DHOLE COURIER/)
+  assert.equal(read('src/assets/dhole-logo.svg'), read('public/dhole-courier.svg'))
+})
+test('original shared primitives exist', () => {
+  for (const p of ['atoms/DhButton.vue','atoms/DhMultiSelect.vue','molecules/DhDataTable.vue','organisms/DhModal.vue','organisms/DhSidebar.vue']) assert.ok(existsSync('src/shared/components/'+p))
+})
+
+test('Courier uses the existing Traefik host listener, not another host port', () => {
+  const compose = read('compose.yml')
+  assert.doesNotMatch(compose, /^\s*ports:/m)
+  assert.match(compose, /courier\.logisticacastrofallas\.com/)
+  assert.match(compose, /traefik\.http\.services\.galago-courier\.loadbalancer\.server\.port=80/)
+  assert.match(read('nginx.conf'), /http:\/\/api-gateway:8080/)
+})
