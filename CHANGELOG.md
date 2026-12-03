@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-03 (candidate)
+- Synchronize the expanded Courier cart, compact sidebar, login branding and browser favicon with the selected primary color, preserving the original SVG silhouette.
+- Add regression tests for the shared color token and safe SVG recoloring.
+
 ## 0.2.1 — 2026-12-03 (candidate)
 - Publish the actual build commit in version.json; test new release, rebuild, rollback and invalid manifest handling.
 - Reconcile update notices on scoped SignalR notifications as well as reconnect, focus and periodic checks.
