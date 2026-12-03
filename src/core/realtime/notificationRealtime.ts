@@ -142,7 +142,21 @@ function websocketUrl(hubUrl: URL, connectionToken: string, ticket: string) {
 }
 
 const courierEventIds = new Set<string>()
+const profileEventIds = new Set<string>()
 function handleNotification(notification: SystemNotificationPush) {
+  if (notification.notificationType === 'system.user-profile.changed') {
+    const auth = useAuthStore()
+    if (!auth.isAuthenticated || auth.isImpersonating ||
+        notification.userId?.toLowerCase() !== auth.userId?.toLowerCase()) return
+    if (profileEventIds.has(notification.notificationId)) return
+    profileEventIds.add(notification.notificationId)
+    if (profileEventIds.size > 128) {
+      const first = profileEventIds.values().next().value
+      if (first) profileEventIds.delete(first)
+    }
+    window.dispatchEvent(new CustomEvent('dhole:profile:changed'))
+    return
+  }
   if (!isCourierNotification(notification.notificationType)) return
   if (courierEventIds.has(notification.notificationId)) return
   courierEventIds.add(notification.notificationId)
