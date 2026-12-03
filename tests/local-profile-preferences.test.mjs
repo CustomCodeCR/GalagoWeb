@@ -35,3 +35,18 @@ test('save path journals before network; startup restores cached data and keeps 
   assert.match(read('src/core/utils/clientBackgroundStorage.ts'),/transaction.oncomplete/)
   assert.match(read('public/dhole-courier-cart.svg'),/fill="#A90E19"/)
 })
+
+test('successful image writes store binary data with provisional version, then reconcile server revision', () => {
+  const read = p => readFileSync(p,'utf8')
+  const service = read('src/core/services/userProfileService.ts')
+  assert.match(service,/await request\('\/images\/' \+ kind, 'PUT', blob, blob.type\)[\s\S]*?await cacheLocalProfileImage\(identity, kind, blob\)/)
+  assert.match(service,/await request\('\/images\/' \+ kind, 'DELETE'\)[\s\S]*?await cacheLocalProfileImage\(identity, kind, null\)/)
+  assert.match(read('src/core/utils/userProfileCache.ts'),/const provisionalVersion = -1[\s\S]*?await writeCachedProfileImage[\s\S]*?writeCachedProfile/)
+  assert.match(read('src/core/composables/useUserProfileSync.ts'),/avatarVersion = mascotVersion = backgroundVersion = -2/)
+})
+test('a full profile snapshot replaces prior signed-out appearance rather than leaking other account settings', () => {
+  data.clear()
+  rememberDeviceAppearance({theme:{primaryColor:'#00875a',mode:'dark'},locale:{locale:'en'}})
+  rememberDeviceAppearance({theme:{mode:'light'}},true)
+  assert.deepEqual(readDeviceAppearance(),{theme:{mode:'light'},locale:{}})
+})

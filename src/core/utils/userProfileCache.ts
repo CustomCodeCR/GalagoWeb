@@ -55,3 +55,14 @@ export async function writeCachedProfileImage(identity: string, kind: ProfileIma
       size: blob.size, overlayOpacity: 0, updatedAt: new Date().toISOString() })
   } catch { /* do not block UI when browser storage is unavailable */ }
 }
+
+/** A successful image mutation returns HTTP 204 without its server version.
+ * Use a provisional local version until the next canonical snapshot arrives. */
+export async function cacheLocalProfileImage(identity: string, kind: ProfileImageKind, blob: Blob | null) {
+  const provisionalVersion = -1
+  await writeCachedProfileImage(identity, kind, provisionalVersion, blob)
+  const snapshot = readCachedProfile(identity)?.snapshot ?? emptyLocalProfile()
+  const field = kind + 'Version' as 'avatarVersion' | 'mascotVersion' | 'backgroundVersion'
+  const flag = kind === 'avatar' ? 'hasAvatar' : kind === 'mascot' ? 'hasMascot' : 'hasBackground'
+  writeCachedProfile(identity, { ...snapshot, [field]: provisionalVersion, [flag]: blob !== null }, true)
+}

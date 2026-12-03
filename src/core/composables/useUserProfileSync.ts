@@ -21,7 +21,7 @@ export function useUserProfileSync(enabled: () => boolean) {
   const mascot = useAvatarMascotStore()
   const branding = useBrandingStore()
   let current: string | null = null
-  let revision = -1, avatarVersion = -1, mascotVersion = -1, backgroundVersion = -1
+  let revision = -1, avatarVersion = -2, mascotVersion = -2, backgroundVersion = -2
   let loadGeneration = 0
   let warned = false
   let refreshRequested = false
@@ -83,7 +83,7 @@ export function useUserProfileSync(enabled: () => boolean) {
         || (snapshot.hasMascot && mascotBlob === undefined && mascotVersion !== snapshot.mascotVersion)
         || (snapshot.hasBackground && background === undefined && backgroundVersion !== snapshot.backgroundVersion)
       const prefs = snapshot.preferences
-      rememberDeviceAppearance(prefs)
+      rememberDeviceAppearance(prefs, true)
       theme.applyProfile(prefs.theme)
       locale.applyProfile(prefs.locale)
       shortcuts.applyProfile(prefs.shortcuts)
@@ -124,7 +124,8 @@ export function useUserProfileSync(enabled: () => boolean) {
     refreshRequested = false
     loadGeneration++
     resetProfileQueue(identity)
-    revision = avatarVersion = mascotVersion = backgroundVersion = -1
+    revision = -1
+    avatarVersion = mascotVersion = backgroundVersion = -2
     warned = false
     branding.resetProfileAppearance()
     if (!identity && !auth.isAuthenticated) {

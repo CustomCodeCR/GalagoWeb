@@ -46,10 +46,10 @@ export function readDeviceAppearance(): Pick<Preferences, 'theme' | 'locale'> {
   const raw = read<Preferences>(DEVICE, {})
   return { theme: raw?.theme ?? {}, locale: raw?.locale ?? {} }
 }
-export function rememberDeviceAppearance(preferences: Preferences) {
+export function rememberDeviceAppearance(preferences: Preferences, replace = false) {
   const theme = preferences.theme
   const locale = preferences.locale
-  const existing = readDeviceAppearance()
+  const existing = replace ? { theme: {}, locale: {} } : readDeviceAppearance()
   const allowed: ProfilePatch = {}
   for (const key of ['mode', 'liquidBlur', 'textColors', 'primaryColor']) {
     if (theme && Object.prototype.hasOwnProperty.call(theme, key)) allowed[key] = theme[key]

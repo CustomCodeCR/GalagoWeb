@@ -1,7 +1,7 @@
 import { resolveGatewayBaseUrl } from '@/core/api/sameOriginGateway'
 import { useAuthStore } from '@/core/stores/authStore'
 import { shallowRef } from 'vue'
-import { invalidateCachedProfile, cacheLocalProfilePatch, writeCachedProfileImage } from '@/core/utils/userProfileCache'
+import { invalidateCachedProfile, cacheLocalProfilePatch, cacheLocalProfileImage } from '@/core/utils/userProfileCache'
 import { readPendingProfile, rememberPendingProfile, acknowledgePendingProfile } from '@/core/utils/localProfilePreferences'
 
 export type ProfileSection = 'theme' | 'avatar' | 'mascot' | 'background' | 'locale' | 'shortcuts' | 'workspace'
@@ -145,31 +145,19 @@ export async function saveProfileSection(section: ProfileSection, patch: Profile
   await flushProfileQueue()
   if (currentProfileIdentity() !== identity || pending.has(section)) throw new Error('Profile saved locally; synchronization pending')
 }
-async function cacheConfirmedImage(identity: string, kind: ProfileImageKind, blob: Blob | null) {
-  try {
-    const snapshot = await readUserProfile()
-    if (currentProfileIdentity() !== identity) return
-    const field = kind + 'Version' as 'avatarVersion' | 'mascotVersion' | 'backgroundVersion'
-    // Read the canonical image rather than assigning a concurrent server version to our upload.
-    const exists = kind === 'avatar' ? snapshot.hasAvatar : kind === 'mascot' ? snapshot.hasMascot : snapshot.hasBackground
-    if (!exists) await writeCachedProfileImage(identity, kind, snapshot[field], null)
-    // Existing images are fetched and cached by the revision-checked profile synchronizer.
-    // Do not store an unverified version if another device uploaded at the same time.
-    void blob
-  } catch { /* successful server mutation is reconciled on reconnect */ }
-}
 export const uploadProfileImage = (kind: ProfileImageKind, blob: Blob) =>
   mutate(async () => {
     const identity = currentProfileIdentity()!
     invalidateCachedProfile(identity)
     await request('/images/' + kind, 'PUT', blob, blob.type)
+    await cacheLocalProfileImage(identity, kind, blob)
   })
 export const deleteProfileImage = (kind: ProfileImageKind) =>
   mutate(async () => {
     const identity = currentProfileIdentity()!
     invalidateCachedProfile(identity)
     await request('/images/' + kind, 'DELETE')
-    await cacheConfirmedImage(identity, kind, null)
+    await cacheLocalProfileImage(identity, kind, null)
   })
 export async function readProfileImage(kind: ProfileImageKind): Promise<Blob> {
   return (await request('/images/' + kind, 'GET')).blob()
