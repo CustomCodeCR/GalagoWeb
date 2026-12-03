@@ -1,3 +1,8 @@
+## [0.3.3] - 2026-12-03
+
+- Persist all profile preference patches locally by user before Auth synchronization; replay pending edits after reload, preserve newer edits and restore cached appearance before mounting.
+- Remember only non-identifying appearance and locale on the signed-out screen; retain private images in account-scoped IndexedDB, cache successful image mutations immediately with a provisional version, wait for committed transactions and preserve fixed red favicon.
+
 ## [0.3.2] - 2026-12-03
 
 - Keep the browser favicon permanently in the original SVG red (#A90E19), matching DholeWeb's static favicon policy; remove runtime favicon recoloring and preserve dynamic in-app branding.
