@@ -1,10 +1,10 @@
 {
   "app": {
     "name": "DHOLE COURIER",
-    "meaning": "DHOLE COURIER",
-    "subtitle": "DHOLE COURIER",
-    "updateRequiredTitle": "Se requiere actualizar DHOLE ERP",
-    "updateRequiredDescription": "Hay una nueva versión de DHOLE ERP disponible (v{version}). Actualiza para utilizar las mejoras recientes.",
+    "meaning": "Digital Hub for Operations, Logistics & Ecosystem",
+    "subtitle": "Plataforma de logística Courier",
+    "updateRequiredTitle": "Se requiere actualizar DHOLE COURIER",
+    "updateRequiredDescription": "Hay una nueva versión de DHOLE COURIER disponible (v{version}). Actualiza para utilizar las mejoras recientes.",
     "updateRequiredUnsaved": "Si estás editando un formulario, guarda los cambios antes de actualizar.",
     "updateNow": "Actualizar ahora",
     "updateLater": "Más tarde",
@@ -81,7 +81,7 @@
     "rowsPerPage": "Registros por página"
   },
   "topbar": {
-    "searchPlaceholder": "Buscar registros, códigos, clientes, usuarios y módulos...",
+    "searchPlaceholder": "Buscar páginas y configuraciones...",
     "searchingRecords": "Buscando registros en los módulos disponibles...",
     "records": "Registros",
     "navigationResults": "Navegación",
@@ -100,7 +100,7 @@
     "markAllRead": "Marcar todas",
     "loadingNotifications": "Cargando notificaciones...",
     "noNotifications": "No hay notificaciones",
-    "noNotificationsHint": "Las alertas importantes del sistema aparecerán aquí.",
+    "noNotificationsHint": "Las notificaciones de Courier aparecerán aquí.",
     "newNotification": "Nueva notificación",
     "loadingPrevious": "Cargando...",
     "viewPrevious": "Ver anteriores",
@@ -442,7 +442,7 @@
     "environmentRecovery": "Regenerar datos del ambiente",
     "environmentRecoveryDescription": "Volver a crear datos iniciales desde el .env actual de producción o staging.",
     "systemVersion": "Versión del sistema",
-    "systemVersionDescription": "Versión de DHOLE ERP Web instalada y datos de la compilación. El formato sigue MAJOR.MINOR.PATCH.",
+    "systemVersionDescription": "Versión de DHOLE COURIER Web instalada y datos de la compilación. El formato sigue MAJOR.MINOR.PATCH.",
     "versionChannel": "Entorno",
     "versionCommit": "Compilación",
     "backToSettings": "Volver a Configuración"
@@ -2182,6 +2182,7 @@
   "courier": {
     "home": "Inicio",
     "title": "Dhole Courier",
-    "empty": "Espacio de trabajo listo para incorporar módulos."
+    "empty": "Espacio de trabajo listo para incorporar módulos.",
+    "versionNoticeHelp": "Preferencia de este navegador para avisos de nuevas versiones de Courier."
   }
 }

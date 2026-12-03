@@ -21,7 +21,6 @@ const MODIFIER_KEYS = new Set(['control', 'ctrl', 'shift', 'alt', 'meta', 'cmd',
 
 const defaultShortcuts: ShortcutDefinition[] = [
   { action: 'global.search', label: 'Buscar global', keys: 'ctrl+k' },
-  { action: 'record.create', label: 'Nuevo registro', keys: 'ctrl+n' },
   { action: 'record.save', label: 'Guardar registro', keys: 'ctrl+s' },
   { action: 'tab.close', label: 'Cerrar pestaña', keys: 'ctrl+w' },
   { action: 'tab.closeAll', label: 'Cerrar todas las pestañas', keys: 'ctrl+alt+w' },

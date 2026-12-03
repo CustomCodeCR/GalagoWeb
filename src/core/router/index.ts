@@ -3,10 +3,16 @@ import { useAuthStore } from '@/core/stores/authStore'
 import { useWorkspaceTabsStore } from '@/core/stores/workspaceTabsStore'
 import { i18n } from '@/core/i18n'
 const router = createRouter({ history: createWebHistory(), routes: [
-  { path: '/', redirect: '/home' },
   { path: '/login', component: () => import('@/shared/components/layouts/AuthLayout.vue'), children: [{ path: '', component: () => import('@/views/LoginView.vue'), meta: { public: true } }] },
   { path: '/change-password', component: () => import('@/shared/components/layouts/AuthLayout.vue'), children: [{ path: '', component: () => import('@/views/ChangeTemporaryPasswordView.vue') }] },
-  { path: '/home', component: () => import('@/shared/components/layouts/MainLayout.vue'), children: [{ path: '', name: 'home', component: () => import('@/views/HomeView.vue') }] },
+  { path: '/', component: () => import('@/shared/components/layouts/MainLayout.vue'), children: [
+    { path: '', redirect: '/home' },
+    { path: 'home', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { tabTitleKey: 'sidebar.dashboard' } },
+    { path: 'settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue'), meta: { tabTitleKey: 'sidebar.settings' } },
+    { path: 'settings/appearance', name: 'settings-appearance', component: () => import('@/views/settings/AppearanceSettingsView.vue'), meta: { tabTitleKey: 'settings.appearance' } },
+    { path: 'settings/shortcuts', name: 'settings-shortcuts', component: () => import('@/views/settings/ShortcutSettingsView.vue'), meta: { tabTitleKey: 'settings.shortcuts' } },
+    { path: 'settings/version-notifications', name: 'settings-version-notifications', component: () => import('@/views/settings/VersionNotificationSettingsView.vue'), meta: { tabTitleKey: 'settings.versionNotificationsTitle' } },
+  ] },
   { path: '/:pathMatch(.*)*', redirect: '/home' },
 ] })
 router.beforeEach(async to => {
@@ -19,6 +25,7 @@ router.beforeEach(async to => {
   return true
 })
 router.afterEach((to, _from, failure) => {
-  if (!failure && to.path === '/home') useWorkspaceTabsStore().openTab({ key: '/home', path: '/home', title: String(i18n.global.t('courier.home')), titleKey: 'courier.home', closable: false })
+  const titleKey = to.meta.tabTitleKey
+  if (!failure && typeof titleKey === 'string') useWorkspaceTabsStore().openTab({ key: to.path, path: to.fullPath, title: String(i18n.global.t(titleKey)), titleKey, closable: to.path !== '/home' })
 })
 export default router
