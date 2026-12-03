@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { readDeviceAppearance } from '@/core/utils/localProfilePreferences'
 import { ClientBackgroundStorage } from '@/core/utils/clientBackgroundStorage'
 import { currentProfileIdentity, deleteProfileImage, readProfileImage, readUserProfile, saveProfileSection, uploadProfileImage, type ProfilePatch } from '@/core/services/userProfileService'
 import {
@@ -164,7 +165,8 @@ export const useBrandingStore = defineStore('branding', () => {
   function applyCachedOrDefault() {
     // Courier keeps its product identity; shared Auth owns personal overrides.
     corporateSettings = normalizeSettings(DEFAULT_CLIENT_BRANDING, clientKey.value)
-    apply({ ...corporateSettings, primaryColor: personalColor ?? corporateSettings.primaryColor })
+    const deviceColor = !currentProfileIdentity() ? readDeviceAppearance().theme?.primaryColor : undefined
+    apply({ ...corporateSettings, primaryColor: personalColor ?? (typeof deviceColor === 'string' && isHexColor(deviceColor) ? deviceColor : corporateSettings.primaryColor) })
   }
 
   function applyProfileAppearance(theme: ProfilePatch = {}, background: ProfilePatch = {}, blob?: Blob | null) {
@@ -268,6 +270,8 @@ export const useBrandingStore = defineStore('branding', () => {
     const color = normalizeHexColor(input.primaryColor)
     saving.value = true
     lastSaveSynced.value = null
+    personalColor = color
+    apply({ ...corporateSettings, primaryColor: color })
     try {
       await saveProfileSection('theme', { primaryColor: color })
       if (currentProfileIdentity() !== identity) throw new Error('Profile session changed')

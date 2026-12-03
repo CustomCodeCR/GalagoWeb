@@ -1,5 +1,5 @@
 # Dhole Courier / GalagoWeb
-Independent Vue frontend. Initial foundation candidate 0.3.2. Shared UI is sourced from the DholeWeb commit recorded in release-manifest.json. Authentication is technical infrastructure, not a business module. GalagoCourierService is planned, not implemented.
+Independent Vue frontend. Initial foundation candidate 0.3.3. Shared UI is sourced from the DholeWeb commit recorded in release-manifest.json. Authentication is technical infrastructure, not a business module. GalagoCourierService is planned, not implemented.
 
 ## Validation
 `corepack enable && pnpm install --frozen-lockfile && pnpm test && pnpm build`
