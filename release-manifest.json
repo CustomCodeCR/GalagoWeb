@@ -1,9 +1,9 @@
 {
-  "release": "0.6.1",
+  "release": "0.6.2",
   "components": {
     "GalagoWeb": {
-      "version": "0.6.1",
-      "previousVersion": "0.6.0"
+      "version": "0.6.2",
+      "previousVersion": "0.6.1"
     },
     "GalagoCourierService": {
       "version": "0.5.0",
@@ -16,7 +16,7 @@
     "version": "1.186.11",
     "commit": "99c18da12227b3681c3dc403ee599e69e74e43d8"
   },
-  "globalDholeRelease": "1.192.2",
+  "globalDholeRelease": "1.192.3",
   "deployment": {
     "publicOrigin": "https://courier.logisticacastrofallas.com",
     "ingress": "existing Traefik localhost:80",

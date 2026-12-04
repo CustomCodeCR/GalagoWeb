@@ -1,3 +1,7 @@
+## [0.6.2] - 2026-12-04
+
+- Sanitize non-JSON proxy/CDN errors and structured server failures; display HTTP 502/503/504 safely and distinguish a failed locker query from an empty dataset. Preserve previous rows and all DH components, JWT, CF/SJO and realtime.
+
 ## [0.6.1] - 2026-12-04
 
 - Restore missing Spanish and English dashboard messages and verify literal Courier translation keys; retain SJO, CF, DH components and realtime.
