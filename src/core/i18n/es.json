@@ -2216,7 +2216,7 @@
     "reason": "Motivo",
     "activate": "Guardar y activar",
     "import": "Importar históricos",
-    "importHelp": "Selecciona el Excel de Dynamics y revisa la vista previa. Solo se importan códigos CF válidos y sin conflictos. No se envían correos.",
+    "importHelp": "Selecciona el Excel original de Dynamics o el Excel depurado (Código CF, Nombre normalizado, Identificación, Teléfono y Correo electrónico) y revisa la vista previa. Solo se importan códigos CF válidos y sin conflictos. No se envían correos.",
     "importRows": "Registros históricos (JSON)",
     "confirmImport": "Importar históricos",
     "previous": "Anterior",

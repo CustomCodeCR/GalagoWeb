@@ -2216,7 +2216,7 @@
     "reason": "Reason",
     "activate": "Save and activate",
     "import": "Import historical records",
-    "importHelp": "Select the Dynamics Excel file and review the preview. Only valid CF codes without conflicts are imported. No emails are sent.",
+    "importHelp": "Select the original Dynamics Excel file or the normalized Excel (CF code, normalized name, identification, phone and email) and review the preview. Only valid CF codes without conflicts are imported. No emails are sent.",
     "importRows": "Historical records (JSON)",
     "confirmImport": "Import historical records",
     "previous": "Previous",

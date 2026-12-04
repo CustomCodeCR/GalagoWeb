@@ -1,3 +1,7 @@
+## 0.8.2 - 2026-12-04 (candidate)
+
+- Clarify that historical imports accept both original Dynamics and normalized CF Excel files, using the existing DH import modal. Coordinate with GalagoCourierService 0.8.1.
+
 ## 0.8.1 - 2026-12-04 (candidate)
 
 - Use DhPagination in every DhDataTable, with local pagination by default and server-side pagination when a total is supplied.
