@@ -42,7 +42,7 @@ const fields=(Object.keys(blank()) as (keyof LockerData)[])
 const editAllowed=computed(()=>mode.value==='edit'?scope('update'):mode.value==='create'&&scope('create'))
 const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.trim())
 const historical=computed(()=>!!selected.value?.historicalCode)
-const formValid=computed(()=>(historical.value||!normalizedId()||validId())&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):k==='identification'||(historical.value&&(k==='email'||k==='phone'))?true:data.value[k].trim().length>0))
+const formValid=computed(()=>(historical.value||!data.value.identification.trim()||validId())&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):k==='identification'||(historical.value&&(k==='email'||k==='phone'))?true:data.value[k].trim().length>0))
 const columns=computed(()=>['lockerNumber','sjoAccountNumber','identification','name','executive','email','phone','haciendaStatus','actions'].map(key=>({key,label:t('courier.'+(key==='lockerNumber'?'code':key))})))
 let requestEpoch=0
 const pendingNotification=new Map<string,string>()
@@ -138,7 +138,7 @@ async function pdf(item:Locker){
   catch(e){failure(e)}finally{busy.value=false}
 }
 async function notify(item:Locker){
-  if(!scope('notify')||busy.value)return
+  if(!scope('notify')||busy.value||!canNotifyLocker(item))return
   const operationId=pendingNotification.get(item.id)??createUuid()
   pendingNotification.set(item.id,operationId)
   busy.value=true;error.value=''
@@ -206,6 +206,7 @@ async function importBatch(){
 }
 const editing=computed(()=>dialog.value||config.value||importing.value||confirming.value||busy.value)
 useRealtimeListRefresh({prefixes:['/api/courier/miami-lockers'],refresh:reload,isEditing:()=>editing.value})
+watch(canImport,allowed=>{if(!allowed){importing.value=false;importText.value='';resetExcel()}})
 watch(canRead,allowed=>{if(!allowed){requestEpoch++;rows.value=[];total.value=0;dialog.value=false;config.value=false;importing.value=false;confirming.value=false;data.value=blank();importText.value='';resetExcel()}})
 onMounted(reload)
 </script>

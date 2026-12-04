@@ -24,13 +24,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; 'file-selected'
 // Enforce bounds on the actual input, not on its wrapping label.
 function onInput(event: Event) {
   const input = event.target as HTMLInputElement
-  if (props.type === 'file') { emit('file-selected', input.files?.[0] ?? null); return }
+  if (props.type === 'file') { emit('file-selected', input.files?.[0] ?? null); input.value=''; return }
   let value = input.value
   if (props.uppercase && value !== value.toUpperCase()) {
     const position=input.selectionStart
     value=value.toUpperCase()
     input.value=value
-    if (position!==null) input.setSelectionRange(position,position)
+    if (position!==null && ['text','search','password'].includes(input.type)) input.setSelectionRange(position,position)
   }
   if (props.type === 'number' && props.min !== undefined && value.trim()) {
     const minimum = Number(props.min)
