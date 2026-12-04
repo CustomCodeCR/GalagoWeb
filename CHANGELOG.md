@@ -1,3 +1,9 @@
+## 0.8.1 - 2026-12-04 (candidate)
+
+- Use DhPagination in every DhDataTable, with local pagination by default and server-side pagination when a total is supplied.
+- Miami lockers request the selected page size, reset on search or size changes and clamp after deletion or realtime refresh. Retain request epochs and existing API contract.
+- Reuse the existing 10/25/50 options and responsive DH controls; disable navigation while loading or unavailable.
+
 ## 0.8.0 - 2026-12-04
 
 - Historical locker import accepts Dynamics XLSX with a preview of eligible, missing-code, duplicate-code and identification states; explicitly confirms before persistence.
