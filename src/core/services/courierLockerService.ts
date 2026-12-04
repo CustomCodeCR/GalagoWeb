@@ -1,8 +1,8 @@
 import { callEndpoint } from '@/core/api/callEndpoint'
 import { fetchProtectedBlob } from '@/core/api/fetchConfig'
 import type { HttpMethod } from '@/core/composables/endpoints'
-export type LockerData = { identification:string; executive:string; name:string; email:string; phone:string; address1USA:string; address2USA:string; phoneUSA:string; postalCodeUSA:string }
-export type Locker = LockerData & Record<string,unknown> & { id:string; lockerNumber:string; revision:number; createdAtUtc:string; updatedAtUtc?:string|null; cityUSA:string; stateUSA:string }
+export type LockerData = { identification:string; sjoAccountNumber?:string; executive:string; name:string; email:string; phone:string; address1USA:string; address2USA:string; phoneUSA:string; postalCodeUSA:string }
+export type Locker = Omit<LockerData,'sjoAccountNumber'> & {sjoAccountNumber?:string|null} & Record<string,unknown> & { id:string; lockerNumber:string; revision:number; createdAtUtc:string; updatedAtUtc?:string|null; cityUSA:string; stateUSA:string }
 export type LockerPage = { page:number; pageSize:number; total:number; items:Locker[] }
 export type Sequence = { nextNumber:number; automaticEnabled:boolean; highestExistingNumber:number }
 export type ImportRow = { lockerNumber:string; data:LockerData }
