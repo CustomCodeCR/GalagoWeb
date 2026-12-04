@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "GalagoWeb",
-  "version": "0.4.0",
-  "ecosystemVersion": "1.190.0",
-  "releaseId": "DH-20261204-COURIER-REALTIME-1900",
+  "version": "0.5.0",
+  "ecosystemVersion": "1.191.0",
+  "releaseId": "DH-20261204-COURIER-LOCKER-MODULE",
   "releaseStatus": "candidate-ci-staging-pending"
 }

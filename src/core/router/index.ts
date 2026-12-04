@@ -8,6 +8,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/', component: () => import('@/shared/components/layouts/MainLayout.vue'), children: [
     { path: '', redirect: '/home' },
     { path: 'home', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { tabTitleKey: 'sidebar.dashboard' } },
+    { path: 'courier/miami-lockers', name: 'courier-miami-lockers', component: () => import('@/views/courier/MiamiLockersView.vue'), meta: { tabTitleKey: 'courier.lockers', scope: 'courier.miami-locker.read' } },
     { path: 'settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue'), meta: { tabTitleKey: 'sidebar.settings' } },
     { path: 'settings/appearance', name: 'settings-appearance', component: () => import('@/views/settings/AppearanceSettingsView.vue'), meta: { tabTitleKey: 'settings.appearance' } },
     { path: 'settings/shortcuts', name: 'settings-shortcuts', component: () => import('@/views/settings/ShortcutSettingsView.vue'), meta: { tabTitleKey: 'settings.shortcuts' } },
@@ -22,6 +23,7 @@ router.beforeEach(async to => {
   if (!valid && to.path !== '/login') return '/login'
   if (valid && auth.mustChangePassword && to.path !== '/change-password') return '/change-password'
   if (valid && !auth.mustChangePassword && ['/login','/change-password'].includes(to.path)) return '/home'
+  if (typeof to.meta.scope === 'string' && !auth.hasScope(to.meta.scope)) return '/home'
   return true
 })
 router.afterEach((to, _from, failure) => {
