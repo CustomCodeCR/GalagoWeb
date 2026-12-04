@@ -6,23 +6,32 @@ const props = withDefaults(
     modelValue: string | number | null
     label?: string
     placeholder?: string
-    type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'datetime-local' | 'date'
+    type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'datetime-local' | 'date' | 'file'
     icon?: Component
     error?: string
     disabled?: boolean
     min?: number | string
     max?: number | string
     step?: number | string
+    uppercase?: boolean
+    accept?: string
   }>(),
   { type: 'text', disabled: false },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string]; 'file-selected': [file: File | null] }>()
 
 // Enforce bounds on the actual input, not on its wrapping label.
 function onInput(event: Event) {
   const input = event.target as HTMLInputElement
+  if (props.type === 'file') { emit('file-selected', input.files?.[0] ?? null); input.value=''; return }
   let value = input.value
+  if (props.uppercase && value !== value.toUpperCase()) {
+    const position=input.selectionStart
+    value=value.toUpperCase()
+    input.value=value
+    if (position!==null && ['text','search','password'].includes(input.type)) input.setSelectionRange(position,position)
+  }
   if (props.type === 'number' && props.min !== undefined && value.trim()) {
     const minimum = Number(props.min)
     if (Number.isFinite(minimum) && (value.trim() === '-' || Number(value) < minimum)) {
@@ -49,7 +58,8 @@ function onKeydown(event: KeyboardEvent) {
     >
       <component :is="icon" v-if="icon" class="h-4 w-4 text-[var(--dh-text-muted)]" />
       <input
-        :value="modelValue ?? ''"
+        v-bind="type === 'file' ? {} : { value: modelValue ?? '' }"
+        :accept="type === 'file' ? accept : undefined"
         :type="type"
         :placeholder="placeholder"
         :disabled="disabled"
