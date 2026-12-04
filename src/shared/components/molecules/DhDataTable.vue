@@ -1,5 +1,8 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { useI18n } from 'vue-i18n'
+import { computed, ref, watch } from 'vue'
+import DhPagination from './DhPagination.vue'
+import { clampPage, pageRows } from '@/shared/utils/tablePagination'
 
 export interface DhTableColumn<T> {
   key: keyof T | string
@@ -8,15 +11,38 @@ export interface DhTableColumn<T> {
   align?: 'left' | 'center' | 'right'
 }
 
-defineProps<{
+const props = defineProps<{
   columns: DhTableColumn<T>[]
   rows: T[]
   loading?: boolean
   emptyText?: string
+  /** A total selects server-side pagination; rows are already paged by the API. */
+  total?: number
+  page?: number
+  pageSize?: number
+  paginationUnavailable?: boolean
 }>()
 
-const emit = defineEmits<{ rowClick: [row: T] }>()
+const emit = defineEmits<{ rowClick: [row: T]; 'update:page': [value: number]; 'update:pageSize': [value: number] }>()
 const { t } = useI18n()
+const localPage = ref(1)
+const localSize = ref(25)
+const remote = computed(() => props.total !== undefined)
+const totalRows = computed(() => props.total ?? props.rows.length)
+const activeSize = computed(() => remote.value ? (props.pageSize ?? 25) : localSize.value)
+const activePage = computed(() => remote.value ? (props.page ?? 1) : clampPage(localPage.value, totalRows.value, activeSize.value))
+const visibleRows = computed(() => remote.value ? props.rows : pageRows(props.rows, activePage.value, activeSize.value))
+watch([totalRows, activeSize], () => {
+  if (!remote.value) localPage.value = clampPage(localPage.value, totalRows.value, activeSize.value)
+})
+function changePage(value: number) {
+  if (remote.value) emit('update:page', value)
+  else localPage.value = value
+}
+function changeSize(value: number) {
+  if (remote.value) emit('update:pageSize', value)
+  else { localSize.value = value; localPage.value = 1 }
+}
 
 function valueOf(row: T, key: keyof T | string): unknown {
   return row[key as keyof T]
@@ -53,7 +79,7 @@ function onCardKeydown(event: KeyboardEvent, row: T) {
 <template>
   <div class="min-w-0">
     <!-- Mobile: every generic table becomes a readable record card. This keeps
-         the complete data set visible without forcing a 700+ px horizontal table. -->
+         the current page visible without forcing a 700+ px horizontal table. -->
     <div class="dh-data-table-mobile grid gap-3">
       <div
         v-if="loading"
@@ -63,7 +89,7 @@ function onCardKeydown(event: KeyboardEvent, row: T) {
       </div>
 
       <div
-        v-else-if="rows.length === 0"
+        v-else-if="visibleRows.length === 0"
         class="rounded-[24px] border border-[var(--dh-border)] bg-[var(--dh-card)] px-4 py-10 text-center text-sm font-semibold text-[var(--dh-text-muted)] shadow-[var(--dh-shadow-sm)]"
       >
         {{ emptyText ?? t('common.noData') }}
@@ -71,7 +97,7 @@ function onCardKeydown(event: KeyboardEvent, row: T) {
 
       <template v-else>
         <article
-          v-for="row in rows"
+          v-for="row in visibleRows"
           :key="String(row.id ?? JSON.stringify(row))"
           role="button"
           tabindex="0"
@@ -136,14 +162,14 @@ function onCardKeydown(event: KeyboardEvent, row: T) {
               {{ t('common.loading') }}
             </td>
           </tr>
-          <tr v-else-if="rows.length === 0">
+          <tr v-else-if="visibleRows.length === 0">
             <td :colspan="columns.length" class="px-5 py-12 text-center font-semibold text-[var(--dh-text-muted)]">
               {{ emptyText ?? t('common.noData') }}
             </td>
           </tr>
           <template v-else>
             <tr
-              v-for="row in rows"
+              v-for="row in visibleRows"
               :key="String(row.id ?? JSON.stringify(row))"
               class="cursor-pointer border-t border-[var(--dh-border)] transition hover:bg-[var(--dh-card-hover)]"
               @click="onRowClick($event, row)"
@@ -167,6 +193,11 @@ function onCardKeydown(event: KeyboardEvent, row: T) {
           </template>
         </tbody>
       </table>
+    </div>
+    <div class="mt-3">
+      <DhPagination :page="activePage" :page-size="activeSize" :total="totalRows"
+        :disabled="loading || paginationUnavailable" :unavailable="paginationUnavailable"
+        @update:page="changePage" @update:page-size="changeSize" />
     </div>
   </div>
 </template>

@@ -5,6 +5,7 @@ import { Archive, Plus, Search, RefreshCw, Settings, Download, Mail, Eye, Pencil
 import { DhButton, DhInput, DhTextarea } from '@/shared/components/atoms'
 import { DhModal, DhPageHeader } from '@/shared/components/organisms'
 import DhDataTable from '@/shared/components/molecules/DhDataTable.vue'
+import { clampPage } from '@/shared/utils/tablePagination'
 import { useAuthStore } from '@/core/stores/authStore'
 import { courierLockerService as api, type Locker, type LockerData, type Sequence, type ImportRow, type ExcelImportPreview } from '@/core/services/courierLockerService'
 import { useRealtimeListRefresh } from '@/core/realtime/useRealtimeListRefresh'
@@ -19,7 +20,7 @@ const canRead=computed(()=>scope('read'))
 const canSequence=computed(()=>admin.value&&scope('sequence.read'))
 const canManage=computed(()=>admin.value&&scope('sequence.manage'))
 const canImport=computed(()=>admin.value&&scope('import'))
-const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), search=ref(''), applied=ref('')
+const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), pageSize=ref(25), search=ref(''), applied=ref('')
 const loading=ref(false), busy=ref(false), error=ref(''), notice=ref(''), listFailed=ref(false)
 const selected=ref<Locker|null>(null), dialog=ref(false), config=ref(false), importing=ref(false), confirming=ref(false)
 const state=ref<Sequence|null>(null), next=ref(''), reason=ref(''), importText=ref('')
@@ -59,16 +60,19 @@ async function reload(){
   const epoch=++requestEpoch
   loading.value=true;error.value=''
   try{
-    const result=await api.list(page.value,applied.value)
+    const result=await api.list(page.value,applied.value,pageSize.value)
     if(epoch!==requestEpoch||!canRead.value)return
     if(!result||!Array.isArray(result.items)||!Number.isSafeInteger(result.total)||result.total<0) throw new Error(t('courier.invalidResponse'))
-    rows.value=result.items;total.value=result.total;listFailed.value=false
-    if(page.value>1&&rows.value.length===0){page.value--;await reload()}
+    total.value=result.total
+    const validPage=clampPage(page.value,total.value,pageSize.value)
+    if(validPage!==page.value){page.value=validPage;await reload();return}
+    rows.value=result.items;listFailed.value=false
   }catch(e){if(epoch===requestEpoch){listFailed.value=true;failure(e)}}
   finally{if(epoch===requestEpoch)loading.value=false}
 }
 function doSearch(){applied.value=search.value.trim();page.value=1;void reload()}
-function turn(delta:number){page.value+=delta;void reload()}
+function changePage(value:number){page.value=value;void reload()}
+function changePageSize(value:number){pageSize.value=value;page.value=1;void reload()}
 async function open(item?:Locker,edit=false){
   if(busy.value)return
   cancelLookup();lookedUpId='';automaticName=''
@@ -225,7 +229,7 @@ onMounted(reload)
         <div class="min-w-0 flex-1"><DhInput v-model="search" :placeholder="t('courier.search')" :icon="Search" type="search"/></div>
         <DhButton :label="t('courier.refresh')" :icon="RefreshCw" type="submit" variant="secondary" :loading="loading"/>
       </form>
-      <DhDataTable :rows="rows" :columns="columns" :loading="loading" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="row=>open(row)">
+      <DhDataTable :rows="rows" :columns="columns" :loading="loading" :page="page" :page-size="pageSize" :total="total" :pagination-unavailable="listFailed" @update:page="changePage" @update:page-size="changePageSize" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="row=>open(row)">
         <template #cell-lockerNumber="{row}"><span class="font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span></template>
         <template #cell-sjoAccountNumber="{row}">{{row.sjoAccountNumber || "—"}}</template>
         <template #cell-name="{row}">{{String(row.name??'').toUpperCase()}}</template>
@@ -240,14 +244,6 @@ onMounted(reload)
           </div>
         </template>
       </DhDataTable>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span class="text-sm text-[var(--dh-text-muted)]">{{t('courier.total')}}: {{listFailed?'—':total}}</span>
-        <div class="flex items-center gap-2">
-          <DhButton :label="t('courier.previous')" variant="secondary" :disabled="page<=1||loading||listFailed" @click="turn(-1)"/>
-          <span>{{page}} / {{Math.max(1,Math.ceil(total/25))}}</span>
-          <DhButton :label="t('courier.nextPage')" variant="secondary" :disabled="page*25>=total||loading||listFailed" @click="turn(1)"/>
-        </div>
-      </div>
     </section>
     <DhModal :open="dialog" :title="selected?selected.lockerNumber+' · '+t(editAllowed?'courier.edit':'courier.detail'):t('courier.new')" size="lg" @close="!busy&&close()">
       <form class="space-y-5" @submit.prevent="save">

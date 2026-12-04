@@ -12,7 +12,7 @@ export type ExcelImportResult = { imported:number; alreadyExisting:number; hacie
 const base='/api/courier/miami-lockers'
 const request=<T>(method:HttpMethod,path:string,body?:unknown,idempotencyKey?:string)=>callEndpoint<T>({method,path:base+path},{body,idempotencyKey})
 export const courierLockerService={
-  list:(page:number,search:string)=>request<LockerPage>('GET','?'+new URLSearchParams({page:String(page),pageSize:'25',search})),
+  list:(page:number,search:string,pageSize=25)=>request<LockerPage>('GET','?'+new URLSearchParams({page:String(page),pageSize:String(pageSize),search})),
   get:(id:string)=>request<Locker>('GET','/'+encodeURIComponent(id)),
   create:(data:LockerData)=>request<Locker>('POST','',data),
   update:(id:string,revision:number,data:LockerData)=>request<Locker>('PUT','/'+encodeURIComponent(id)+'?revision='+revision,data),
