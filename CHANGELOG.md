@@ -1,3 +1,6 @@
+## 0.7.1 - 2026-12-04 (candidate)
+- Synchronize release manifest with Courier production authorization and exact staging verification. Auth 1.35.1 remains the validated dependency.
+
 ## 0.7.0 - 2026-12-04 (candidate)
 - Organize Miami locker customer and shipping details, automatically look up Hacienda with stale-response protection, prefill editable US address/SJO values, provide separate detail/edit/delete actions and assignment PDF/email flows. Coordinated API/Auth release 1.194.0; retains monitoring release 1.193.0. Staging pending.
 
