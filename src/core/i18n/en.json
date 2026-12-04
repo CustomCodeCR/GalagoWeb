@@ -2239,6 +2239,8 @@
     "readOnly": "Read only",
     "invalidJson": "JSON must be an array of 1 to 500 valid lockers.",
     "sjoAccountNumber": "SJO account number",
-    "invalidSjo": "Account number must begin with SJO followed by digits."
+    "invalidSjo": "Account number must begin with SJO followed by digits.",
+    "title": "Dhole Courier",
+    "empty": "Manage Miami lockers from the Courier menu."
   }
 }

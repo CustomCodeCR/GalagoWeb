@@ -2239,6 +2239,8 @@
     "readOnly": "Solo consulta",
     "invalidJson": "El JSON debe ser un arreglo válido de 1 a 500 casilleros.",
     "sjoAccountNumber": "Número de cuenta SJO",
-    "invalidSjo": "El número de cuenta debe comenzar con SJO seguido de dígitos."
+    "invalidSjo": "El número de cuenta debe comenzar con SJO seguido de dígitos.",
+    "title": "Dhole Courier",
+    "empty": "Administra los casilleros de Miami desde el menú Courier."
   }
 }
