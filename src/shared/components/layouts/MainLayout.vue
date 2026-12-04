@@ -2,8 +2,8 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Home, Settings, Palette, Keyboard, Bell } from 'lucide-vue-next'
-import DhSidebar from '@/shared/components/organisms/DhSidebar.vue'
+import { Home, Settings, Palette, Keyboard, Bell, Package, Archive } from 'lucide-vue-next'
+import DhSidebar, { type SidebarItem } from '@/shared/components/organisms/DhSidebar.vue'
 import DhTopbar from '@/shared/components/organisms/DhTopbar.vue'
 import DhWorkspaceTabs from '@/shared/components/organisms/DhWorkspaceTabs.vue'
 import DhCommandPalette, { type CommandItem } from '@/shared/components/organisms/DhCommandPalette.vue'
@@ -25,9 +25,15 @@ const collapsed = ref(localStorage.getItem('dhole.sidebar.collapsed') === 'true'
 const mobile = ref(false)
 const commandOpen = ref(false)
 const query = ref('')
-const items = computed(() => [{ label: t('sidebar.dashboard'), path: '/home', icon: Home }])
+const items = computed<SidebarItem[]>(() => [
+  { label: t('sidebar.dashboard'), path: '/home', icon: Home },
+  ...(auth.hasScope('courier.miami-locker.read') ? [{ label: t('courier.module'), icon: Package, children: [
+    { label: t('courier.lockers'), path: '/courier/miami-lockers', icon: Archive },
+  ] }] : []),
+])
 const commands = computed<CommandItem[]>(() => [
   { id: '/home', title: t('sidebar.dashboard'), icon: Home },
+  ...(auth.hasScope('courier.miami-locker.read') ? [{ id: '/courier/miami-lockers', title: t('courier.lockers'), icon: Archive }] : []),
   { id: '/settings', title: t('settings.title'), icon: Settings },
   { id: '/settings/appearance', title: t('settings.appearance'), description: t('settings.appearanceDescription'), icon: Palette },
   { id: '/settings/shortcuts', title: t('settings.shortcuts'), description: t('settings.shortcutsDescription'), icon: Keyboard },

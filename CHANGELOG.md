@@ -1,3 +1,7 @@
+## [0.5.0] - 2026-12-03
+
+- Add permission-filtered Courier sidebar and Miami locker page with shared DH table, modal, input, textarea, buttons, Hacienda lookup, PDF and resend, historical import and CF sequence configuration. Reconcile with existing SignalR without overwriting edits. CI/staging pending.
+
 ## [0.4.0] - 2026-12-04
 
 - Subscribe to the existing owner-authorized Courier module resource after SignalR handshake. Deduplicate events and reconcile REST on subscription/reconnection without adding new UI components. CI/staging pending.

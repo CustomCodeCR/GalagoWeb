@@ -1,0 +1,21 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const read=p=>readFileSync(p,'utf8')
+test('Courier navigation and route are scoped; uses existing DH components',()=>{
+  assert.match(read('src/core/router/index.ts'),/scope: 'courier.miami-locker.read'/)
+  assert.match(read('src/core/router/index.ts'),/!auth.hasScope\(to.meta.scope\)/)
+  assert.match(read('src/shared/components/layouts/MainLayout.vue'),/auth.hasScope\('courier.miami-locker.read'\)/)
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  for(const name of ['DhDataTable','DhModal','DhInput','DhTextarea','DhButton','DhPageHeader','useRealtimeListRefresh'])assert.ok(view.includes(name))
+  assert.ok(view.includes("admin.value&&scope('sequence.manage')"))
+  assert.ok(view.includes("admin.value&&scope('import')"))
+  assert.ok(view.includes('pendingNotification.get(item.id)'))
+  assert.ok(view.includes('isEditing:()=>editing.value'))
+})
+test('Courier service calls authenticated shared API and protected PDF transport',()=>{
+  const service=read('src/core/services/courierLockerService.ts')
+  for(const path of ['/historical-import','/sequence','/hacienda/lookup','/pdf','/notifications?operationId='])assert.ok(service.includes(path))
+  assert.ok(service.includes('fetchProtectedBlob'))
+  assert.ok(service.includes('callEndpoint'))
+})
