@@ -2244,6 +2244,24 @@
     "empty": "Manage Miami lockers from the Courier menu.",
     "unavailable": "Courier service temporarily unavailable (HTTP {status}). Try refreshing.",
     "listUnavailable": "The locker list could not be retrieved.",
-    "invalidResponse": "Invalid response from the Courier service."
+    "invalidResponse": "Invalid response from the Courier service.",
+    "customerSection": "Customer details",
+    "shippingSection": "United States shipping address",
+    "shippingHelp": "Default values are editable. The SJO account is appended automatically to the second address line.",
+    "restoreDefaults": "Restore defaults",
+    "shippingPreview": "Shopping address",
+    "cityUSA": "USA city",
+    "stateUSA": "USA state",
+    "lookupidle": "Enter the identification to automatically look up the tax registry.",
+    "lookuploading": "Looking up tax registry…",
+    "lookupfound": "Name found in the tax registry. You can edit it.",
+    "lookupmissing": "Not found in the tax registry. You can enter the name manually.",
+    "lookupfailed": "Tax registry unavailable. Enter the details manually or retry.",
+    "delete": "Delete",
+    "deleteHelp": "Delete locker {code}? Its history will be retained and its number will not be reused.",
+    "deleted": "Locker deleted.",
+    "autoEmail": "An assignment email with the PDF attached will be queued when the locker is created.",
+    "createSend": "Create and notify",
+    "savedQueued": "Locker created. Assignment email queued."
   }
 }

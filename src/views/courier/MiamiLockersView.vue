@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Archive, Plus, Search, RefreshCw, Settings, Download, Mail } from 'lucide-vue-next'
+import { Archive, Plus, Search, RefreshCw, Settings, Download, Mail, Eye, Pencil, Trash2 } from 'lucide-vue-next'
 import { DhButton, DhInput, DhTextarea } from '@/shared/components/atoms'
 import { DhModal, DhPageHeader } from '@/shared/components/organisms'
 import DhDataTable from '@/shared/components/molecules/DhDataTable.vue'
@@ -9,8 +9,10 @@ import { useAuthStore } from '@/core/stores/authStore'
 import { courierLockerService as api, type Locker, type LockerData, type Sequence, type ImportRow } from '@/core/services/courierLockerService'
 import { useRealtimeListRefresh } from '@/core/realtime/useRealtimeListRefresh'
 import { createUuid } from '@/core/utils/id'
+import { useDhConfirm } from '@/core/composables/useDhConfirm'
 const {t}=useI18n()
 const auth=useAuthStore()
+const {confirm}=useDhConfirm()
 const scope=(suffix:string)=>auth.hasScope('courier.miami-locker.'+suffix)
 const admin=computed(()=>['SuperAdmin','SuperUsuario','SuperUser'].some(role=>auth.hasRole(role)))
 const canRead=computed(()=>scope('read'))
@@ -21,12 +23,23 @@ const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), search=ref(''), applied
 const loading=ref(false), busy=ref(false), error=ref(''), notice=ref(''), listFailed=ref(false)
 const selected=ref<Locker|null>(null), dialog=ref(false), config=ref(false), importing=ref(false), confirming=ref(false)
 const state=ref<Sequence|null>(null), next=ref(''), reason=ref(''), importText=ref('')
-const blank=():Required<LockerData>=>({identification:'',sjoAccountNumber:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:''})
+const blank=():Required<LockerData>=>({identification:'',sjoAccountNumber:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:'',cityUSA:'',stateUSA:''})
+const defaults={sjoAccountNumber:'SJO609340',address1USA:'1350 NW 121ST AVE',address2USA:'STE 689 EDIFICIO IFS PUERTA 1',phoneUSA:'+1 (305) 714-0023',postalCodeUSA:'33182-1542',cityUSA:'Miami',stateUSA:'Florida'}
 const data=ref<Required<LockerData>>(blank())
+const mode=ref<'view'|'edit'|'create'>('create')
+const lookupStatus=ref<'idle'|'loading'|'found'|'missing'|'failed'>('idle')
+let lookupEpoch=0
+let lookupTimer:ReturnType<typeof setTimeout>|undefined
+let lookedUpId=''
+let automaticName=''
+const normalizedId=()=>data.value.identification.replace(/[\s-]/g,'')
+const validId=()=>/^\d{9,12}$/.test(normalizedId())
+function cancelLookup(){lookupEpoch++;clearTimeout(lookupTimer);lookupStatus.value='idle'}
+onBeforeUnmount(cancelLookup)
 const fields=(Object.keys(blank()) as (keyof LockerData)[])
-const editAllowed=computed(()=>selected.value?scope('update'):scope('create'))
+const editAllowed=computed(()=>mode.value==='edit'?scope('update'):mode.value==='create'&&scope('create'))
 const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.trim())
-const formValid=computed(()=>fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):data.value[k].trim().length>0))
+const formValid=computed(()=>validId()&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):data.value[k].trim().length>0))
 const columns=computed(()=>['lockerNumber','sjoAccountNumber','identification','name','executive','email','phone','actions'].map(key=>({key,label:t('courier.'+(key==='lockerNumber'?'code':key))})))
 let requestEpoch=0
 const pendingNotification=new Map<string,string>()
@@ -53,25 +66,66 @@ async function reload(){
 }
 function doSearch(){applied.value=search.value.trim();page.value=1;void reload()}
 function turn(delta:number){page.value+=delta;void reload()}
-async function open(item?:Locker){
+async function open(item?:Locker,edit=false){
+  if(busy.value)return
+  cancelLookup();lookedUpId='';automaticName=''
   error.value='';notice.value=''
   selected.value=item??null
+  mode.value=item?(edit&&scope('update')?'edit':'view'):'create'
   data.value=blank()
-  if(item)for(const key of fields)data.value[key]=item[key]??''
-  else data.value.executive=auth.displayName??''
+  if(item){
+    busy.value=true
+    try{
+      const latest=await api.get(item.id)
+      if(!canRead.value)return
+      selected.value=latest
+      for(const key of fields)data.value[key]=latest[key]??''
+      lookedUpId=normalizedId()
+    }catch(e){failure(e);return}finally{busy.value=false}
+  }
+  else Object.assign(data.value,defaults,{executive:auth.displayName??''})
   dialog.value=true
 }
+function close(){cancelLookup();dialog.value=false}
 async function lookup(){
-  if(!scope('create')||selected.value||busy.value)return
+  clearTimeout(lookupTimer)
+  if(!dialog.value||!editAllowed.value||!scope('create')||!validId()||busy.value)return
+  const epoch=++lookupEpoch,id=normalizedId(),nameBefore=data.value.name
+  lookupStatus.value='loading'
+  try{
+    const result=await api.lookup(id)
+    if(epoch!==lookupEpoch||!dialog.value||id!==normalizedId())return
+    lookedUpId=id
+    if(result?.name){
+      if(data.value.name===nameBefore){data.value.name=result.name;automaticName=result.name}
+      lookupStatus.value='found'
+    }else lookupStatus.value='missing'
+  }catch(e){
+    if(epoch!==lookupEpoch||!dialog.value||id!==normalizedId())return
+    const value=e as {status?:number;statusCode?:number}
+    lookupStatus.value=(value?.status??value?.statusCode)===404?'missing':'failed'
+  }
+}
+watch(()=>[dialog.value,normalizedId(),mode.value],()=>{
+  cancelLookup()
+  if(!dialog.value||!editAllowed.value||!scope('create'))return
+  if(normalizedId()===lookedUpId)return
+  if(automaticName&&data.value.name===automaticName){data.value.name='';automaticName=''}
+  if(validId())lookupTimer=setTimeout(()=>void lookup(),450)
+})
+async function remove(item:Locker){
+  if(!scope('delete')||busy.value)return
+  if(!await confirm({title:t('courier.delete'),message:t('courier.deleteHelp',{code:item.lockerNumber}),confirmLabel:t('courier.delete'),danger:true}))return
+  if(!scope('delete')||busy.value)return
   busy.value=true;error.value=''
-  try{const result=await api.lookup(data.value.identification.trim());if(result?.name)data.value.name=result.name;else error.value=t('courier.missing')}
+  try{await api.remove(item.id,item.revision);close();notice.value=t('courier.deleted');await reload()}
   catch(e){failure(e)}finally{busy.value=false}
 }
 async function save(){
   if(!editAllowed.value||busy.value||!formValid.value)return
   busy.value=true;error.value=''
   try{if(selected.value)await api.update(selected.value.id,selected.value.revision,data.value);else await api.create(data.value)
-    dialog.value=false;notice.value=t('courier.saved');await reload()
+    close();notice.value=t(selected.value?'courier.saved':'courier.savedQueued');await reload()
   }catch(e){failure(e)}finally{busy.value=false}
 }
 async function pdf(item:Locker){
@@ -104,7 +158,7 @@ async function configure(){
 function openImport(){if(!canImport.value||state.value?.automaticEnabled!==false)return;importText.value='';reason.value='';importing.value=true;config.value=false}
 function parseRows():ImportRow[]{
   const parsed:unknown=JSON.parse(importText.value)
-  if(!Array.isArray(parsed)||parsed.length<1||parsed.length>500||!parsed.every(r=>r&&typeof r.lockerNumber==='string'&&/^CF[1-9]\d*$/.test(r.lockerNumber)&&r.data&&fields.every(k=>k==='sjoAccountNumber'?(r.data[k]==null||typeof r.data[k]==='string'&&validSjo(r.data[k])):typeof r.data[k]==='string'&&r.data[k].trim())))throw new Error(t('courier.invalidJson'))
+  if(!Array.isArray(parsed)||parsed.length<1||parsed.length>500||!parsed.every(r=>r&&typeof r.lockerNumber==='string'&&/^CF[1-9]\d*$/.test(r.lockerNumber)&&r.data&&fields.every(k=>k==='sjoAccountNumber'?(r.data[k]==null||typeof r.data[k]==='string'&&validSjo(r.data[k])):k==='cityUSA'||k==='stateUSA'?(r.data[k]==null||typeof r.data[k]==='string'&&r.data[k].trim()):typeof r.data[k]==='string'&&r.data[k].trim())))throw new Error(t('courier.invalidJson'))
   return parsed as ImportRow[]
 }
 async function importBatch(){
@@ -135,14 +189,16 @@ onMounted(reload)
         <div class="min-w-0 flex-1"><DhInput v-model="search" :placeholder="t('courier.search')" :icon="Search" type="search"/></div>
         <DhButton :label="t('courier.refresh')" :icon="RefreshCw" type="submit" variant="secondary" :loading="loading"/>
       </form>
-      <DhDataTable :rows="rows" :columns="columns" :loading="loading" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="open">
+      <DhDataTable :rows="rows" :columns="columns" :loading="loading" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="row=>open(row)">
         <template #cell-lockerNumber="{row}"><span class="font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span></template>
         <template #cell-sjoAccountNumber="{row}">{{row.sjoAccountNumber || "—"}}</template>
         <template #cell-actions="{row}">
           <div class="flex flex-wrap gap-2">
-            <DhButton :label="t(scope('update')?'courier.edit':'courier.detail')" size="sm" variant="secondary" @click="open(row)"/>
-            <DhButton :label="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click="pdf(row)"/>
-            <DhButton v-if="scope('notify')" :label="t('courier.notify')" :icon="Mail" size="sm" variant="ghost" :disabled="busy" @click="notify(row)"/>
+            <DhButton :label="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" @click.stop="open(row)"/>
+            <DhButton v-if="scope('update')" :label="t('courier.edit')" :icon="Pencil" size="sm" variant="ghost" @click.stop="open(row,true)"/>
+            <DhButton v-if="scope('delete')" :label="t('courier.delete')" :icon="Trash2" size="sm" variant="danger" :disabled="busy" @click.stop="remove(row)"/>
+            <DhButton :label="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click.stop="pdf(row)"/>
+            <DhButton v-if="scope('notify')" :label="t('courier.notify')" :icon="Mail" size="sm" variant="ghost" :disabled="busy" @click.stop="notify(row)"/>
           </div>
         </template>
       </DhDataTable>
@@ -155,18 +211,44 @@ onMounted(reload)
         </div>
       </div>
     </section>
-    <DhModal :open="dialog" :title="selected?selected.lockerNumber+' · '+t(editAllowed?'courier.edit':'courier.detail'):t('courier.new')" size="lg" @close="!busy&&(dialog=false)">
-      <form class="space-y-4" @submit.prevent="save">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <template v-for="key in fields" :key="key">
-            <DhInput v-model="data[key]" :label="t('courier.'+key)" :type="key==='email'?'email':'text'" :placeholder="key==='sjoAccountNumber'?'SJO609340':undefined" :disabled="!editAllowed||busy"/>
-            <DhButton v-if="key==='identification'&&!selected&&scope('create')" :label="t('courier.lookup')" :disabled="busy||!data.identification.trim()" variant="secondary" @click="lookup"/>
-          </template>
-        </div>
-        <p v-if="!validSjo(data.sjoAccountNumber)" role="alert" class="text-sm text-red-500">{{t('courier.invalidSjo')}}</p>
-        <p v-if="selected" class="text-xs text-[var(--dh-text-muted)]">Miami, Florida · {{t('courier.created')}}: {{new Date(selected.createdAtUtc).toLocaleString()}}</p>
+    <DhModal :open="dialog" :title="selected?selected.lockerNumber+' · '+t(editAllowed?'courier.edit':'courier.detail'):t('courier.new')" size="lg" @close="!busy&&close()">
+      <form class="space-y-5" @submit.prevent="save">
+        <section class="space-y-3">
+          <h3 class="font-bold text-[var(--dh-text)]">{{t('courier.customerSection')}}</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <DhInput v-model="data.identification" :label="t('courier.identification')" :disabled="!editAllowed||busy"/>
+            <DhInput v-model="data.name" :label="t('courier.name')" :disabled="!editAllowed||busy"/>
+            <div v-if="editAllowed&&scope('create')" class="sm:col-span-2 flex flex-wrap items-center gap-2">
+              <p class="flex-1 text-xs text-[var(--dh-text-muted)]" role="status">{{t('courier.lookup'+lookupStatus)}}</p>
+              <DhButton v-if="validId()" :label="t('courier.lookup')" :icon="RefreshCw" size="sm" variant="secondary" :loading="lookupStatus==='loading'" :disabled="busy" @click="lookup"/>
+            </div>
+            <DhInput v-model="data.email" :label="t('courier.email')" type="email" :disabled="!editAllowed||busy"/>
+            <DhInput v-model="data.phone" :label="t('courier.phone')" :disabled="!editAllowed||busy"/>
+            <DhInput v-model="data.executive" :label="t('courier.executive')" :disabled="!editAllowed||busy"/>
+          </div>
+        </section>
+        <section class="space-y-3 border-t border-[var(--dh-border)] pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-[var(--dh-text)]">{{t('courier.shippingSection')}}</h3>
+            <DhButton v-if="editAllowed" :label="t('courier.restoreDefaults')" size="sm" variant="ghost" :disabled="busy" @click="Object.assign(data,defaults)"/>
+          </div>
+          <p class="text-xs text-[var(--dh-text-muted)]">{{t('courier.shippingHelp')}}</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <DhInput v-for="key in (['sjoAccountNumber','phoneUSA','address1USA','address2USA','cityUSA','stateUSA','postalCodeUSA'] as const)" :key="key" v-model="data[key]" :label="t('courier.'+key)" :disabled="!editAllowed||busy"/>
+          </div>
+          <p v-if="!validSjo(data.sjoAccountNumber)" role="alert" class="text-sm text-red-500">{{t('courier.invalidSjo')}}</p>
+          <p class="text-xs text-[var(--dh-text-muted)]">{{t('courier.shippingPreview')}}: {{data.address1USA}}, {{data.address2USA.replace(/(?:^|\s+)SJO\d+$/i,'').trim()}} {{data.sjoAccountNumber}}, {{data.cityUSA}}, {{data.stateUSA}} {{data.postalCodeUSA}}, United States</p>
+        </section>
+        <p v-if="selected" class="text-xs text-[var(--dh-text-muted)]">{{t('courier.created')}}: {{new Date(selected.createdAtUtc).toLocaleString()}}</p>
+        <p v-if="mode==='create'" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.autoEmail')}}</p>
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
-        <div class="flex justify-end gap-2"><DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="dialog=false"/><DhButton v-if="editAllowed" :label="t('courier.save')" type="submit" :disabled="!formValid" :loading="busy"/></div>
+        <div class="flex flex-wrap justify-end gap-2">
+          <DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="close"/>
+          <DhButton v-if="selected&&mode==='view'&&scope('update')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
+          <DhButton v-if="selected&&mode==='view'" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>
+          <DhButton v-if="selected&&mode==='view'&&scope('notify')" :label="t('courier.notify')" :icon="Mail" variant="secondary" :disabled="busy" @click="notify(selected)"/>
+          <DhButton v-if="editAllowed" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid" :loading="busy"/>
+        </div>
       </form>
     </DhModal>
     <DhModal :open="config" :title="t('courier.sequence')" size="md" @close="!busy&&(config=false)">
