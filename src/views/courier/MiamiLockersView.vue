@@ -21,12 +21,13 @@ const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), search=ref(''), applied
 const loading=ref(false), busy=ref(false), error=ref(''), notice=ref('')
 const selected=ref<Locker|null>(null), dialog=ref(false), config=ref(false), importing=ref(false), confirming=ref(false)
 const state=ref<Sequence|null>(null), next=ref(''), reason=ref(''), importText=ref('')
-const blank=():LockerData=>({identification:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:''})
-const data=ref<LockerData>(blank())
+const blank=():Required<LockerData>=>({identification:'',sjoAccountNumber:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:''})
+const data=ref<Required<LockerData>>(blank())
 const fields=(Object.keys(blank()) as (keyof LockerData)[])
 const editAllowed=computed(()=>selected.value?scope('update'):scope('create'))
-const formValid=computed(()=>fields.every(k=>data.value[k].trim().length>0))
-const columns=computed(()=>['lockerNumber','identification','name','executive','email','phone','actions'].map(key=>({key,label:t('courier.'+(key==='lockerNumber'?'code':key))})))
+const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.trim())
+const formValid=computed(()=>fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):data.value[k].trim().length>0))
+const columns=computed(()=>['lockerNumber','sjoAccountNumber','identification','name','executive','email','phone','actions'].map(key=>({key,label:t('courier.'+(key==='lockerNumber'?'code':key))})))
 let requestEpoch=0
 const pendingNotification=new Map<string,string>()
 function failure(e:unknown) {
@@ -53,7 +54,7 @@ async function open(item?:Locker){
   error.value='';notice.value=''
   selected.value=item??null
   data.value=blank()
-  if(item)for(const key of fields)data.value[key]=item[key]
+  if(item)for(const key of fields)data.value[key]=item[key]??''
   else data.value.executive=auth.displayName??''
   dialog.value=true
 }
@@ -100,7 +101,7 @@ async function configure(){
 function openImport(){if(!canImport.value||state.value?.automaticEnabled!==false)return;importText.value='';reason.value='';importing.value=true;config.value=false}
 function parseRows():ImportRow[]{
   const parsed:unknown=JSON.parse(importText.value)
-  if(!Array.isArray(parsed)||parsed.length<1||parsed.length>500||!parsed.every(r=>r&&typeof r.lockerNumber==='string'&&/^CF[1-9]\d*$/.test(r.lockerNumber)&&r.data&&fields.every(k=>typeof r.data[k]==='string'&&r.data[k].trim())))throw new Error(t('courier.invalidJson'))
+  if(!Array.isArray(parsed)||parsed.length<1||parsed.length>500||!parsed.every(r=>r&&typeof r.lockerNumber==='string'&&/^CF[1-9]\d*$/.test(r.lockerNumber)&&r.data&&fields.every(k=>k==='sjoAccountNumber'?(r.data[k]==null||typeof r.data[k]==='string'&&validSjo(r.data[k])):typeof r.data[k]==='string'&&r.data[k].trim())))throw new Error(t('courier.invalidJson'))
   return parsed as ImportRow[]
 }
 async function importBatch(){
@@ -133,6 +134,7 @@ onMounted(reload)
       </form>
       <DhDataTable :rows="rows" :columns="columns" :loading="loading" @row-click="open">
         <template #cell-lockerNumber="{row}"><span class="font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span></template>
+        <template #cell-sjoAccountNumber="{row}">{{row.sjoAccountNumber || "—"}}</template>
         <template #cell-actions="{row}">
           <div class="flex flex-wrap gap-2">
             <DhButton :label="t(scope('update')?'courier.edit':'courier.detail')" size="sm" variant="secondary" @click="open(row)"/>
@@ -154,10 +156,11 @@ onMounted(reload)
       <form class="space-y-4" @submit.prevent="save">
         <div class="grid gap-3 sm:grid-cols-2">
           <template v-for="key in fields" :key="key">
-            <DhInput v-model="data[key]" :label="t('courier.'+key)" :type="key==='email'?'email':'text'" :disabled="!editAllowed||busy"/>
+            <DhInput v-model="data[key]" :label="t('courier.'+key)" :type="key==='email'?'email':'text'" :placeholder="key==='sjoAccountNumber'?'SJO609340':undefined" :disabled="!editAllowed||busy"/>
             <DhButton v-if="key==='identification'&&!selected&&scope('create')" :label="t('courier.lookup')" :disabled="busy||!data.identification.trim()" variant="secondary" @click="lookup"/>
           </template>
         </div>
+        <p v-if="!validSjo(data.sjoAccountNumber)" role="alert" class="text-sm text-red-500">{{t('courier.invalidSjo')}}</p>
         <p v-if="selected" class="text-xs text-[var(--dh-text-muted)]">Miami, Florida · {{t('courier.created')}}: {{new Date(selected.createdAtUtc).toLocaleString()}}</p>
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
         <div class="flex justify-end gap-2"><DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="dialog=false"/><DhButton v-if="editAllowed" :label="t('courier.save')" type="submit" :disabled="!formValid" :loading="busy"/></div>

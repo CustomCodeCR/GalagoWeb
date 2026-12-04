@@ -19,3 +19,12 @@ test('Courier service calls authenticated shared API and protected PDF transport
   assert.ok(service.includes('fetchProtectedBlob'))
   assert.ok(service.includes('callEndpoint'))
 })
+
+test('SJO account is independent, optional for legacy imports and searchable',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(view.includes("sjoAccountNumber:''"))
+  assert.ok(view.includes("'lockerNumber','sjoAccountNumber'"))
+  assert.ok(view.includes('validSjo'))
+  assert.ok(view.includes("item[key]??''"))
+  assert.ok(read('src/core/services/courierLockerService.ts').includes('sjoAccountNumber?:string'))
+})
