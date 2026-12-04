@@ -114,7 +114,8 @@ function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null
 
   const text = value.trim()
-  return text.length > 0 ? text : null
+  // Never surface an HTML document, stack dump, or oversized upstream response.
+  return text.length > 0 && text.length <= 500 && !/<(?:!doctype|\/?(?:html|head|body|script|style|div|span|title|meta|link|iframe)\b)/i.test(text) ? text : null
 }
 
 function firstMessageFromArray(values: unknown[]): string | null {
@@ -127,8 +128,8 @@ function firstMessageFromArray(values: unknown[]): string | null {
       }
       return []
     })
-    .map((value) => value.trim())
-    .filter(Boolean)
+    .map(clean)
+    .filter((value): value is string => value !== null)
 
   return messages.length > 0 ? messages.join('\n') : null
 }
@@ -247,11 +248,11 @@ export function extractBackendMessage(data: unknown): string | null {
 
 export function getApiErrorMessage(error: unknown, fallback = 'No se pudo completar la acción.'): string {
   if (error instanceof ApiError) {
-    return extractBackendMessage(error.data) ?? error.message ?? fallback
+    return extractBackendMessage(error.data) ?? clean(error.message) ?? fallback
   }
 
   if (error instanceof Error) {
-    return error.message || fallback
+    return clean(error.message) ?? fallback
   }
 
   return extractBackendMessage(error) ?? fallback
@@ -271,6 +272,10 @@ function fallbackMessageByStatus(status: number): string {
       return 'La acción genera conflicto con el estado actual del registro.'
     case 422:
       return 'La validación falló.'
+    case 502:
+    case 503:
+    case 504:
+      return `Servicio temporalmente no disponible (HTTP ${status}).`
     case 429:
       return 'Demasiados intentos. Intente de nuevo más tarde.'
     default:
@@ -293,6 +298,8 @@ async function readErrorBody(response: Response): Promise<unknown> {
       return await response.json()
     }
 
+    // Proxy/CDN HTML and unstructured server errors may contain IPs, scripts or internal details.
+    if (response.status >= 500 || !contentType?.toLowerCase().startsWith('text/plain')) return null
     const text = await response.text()
     return clean(text)
   } catch (e) {
@@ -320,7 +327,7 @@ export async function handleApiResponse(
 
   const status = response.status
   const errorData = await readErrorBody(response)
-  const backendMessage = extractBackendMessage(errorData)
+  const backendMessage = status >= 500 ? null : extractBackendMessage(errorData)
   const code = extractBackendCode(errorData)
   const message = backendMessage ?? fallbackMessageByStatus(status)
 
@@ -329,7 +336,7 @@ export async function handleApiResponse(
   }
 
   if (status >= 500) {
-    throw new ServerError(endpoint, method, status, message, errorData, code)
+    throw new ServerError(endpoint, method, status, message, undefined, code)
   }
 
   throw new ApiError(message, endpoint, method, status, code, errorData)
