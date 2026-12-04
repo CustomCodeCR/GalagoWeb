@@ -26,6 +26,7 @@ interface SignalRHubTicketResponse {
 }
 
 interface SignalRInvocationMessage {
+  invocationId?: string
   type?: number
   target?: string
   arguments?: unknown[]
@@ -141,6 +142,22 @@ function websocketUrl(hubUrl: URL, connectionToken: string, ticket: string) {
   return url.toString()
 }
 
+const courierModuleId = '00000000-0000-4000-8000-000000000064'
+const courierResourceEventIds = new Set<string>()
+let awaitingHandshake = false
+let resourceSubscriptionReady = false
+function reconcileCourier() {
+  window.dispatchEvent(new CustomEvent('dhole:data:changed', {
+    detail: { endpoint: '/api/courier/miami-lockers', method: 'SIGNALR' },
+  }))
+}
+function subscribeCourierModule() {
+  const auth = useAuthStore()
+  if (!auth.isAuthenticated || !auth.hasScope('courier.miami-locker.read')) return
+  if (socket?.readyState !== WebSocket.OPEN) return
+  socket.send(JSON.stringify({ type: 1, invocationId: 'courier-module', target: 'SubscribeResource',
+    arguments: ['module.courier', courierModuleId] }) + recordSeparator)
+}
 const courierEventIds = new Set<string>()
 const profileEventIds = new Set<string>()
 function handleNotification(notification: SystemNotificationPush) {
@@ -177,6 +194,30 @@ function processFrame(frame: string) {
     return
   }
 
+  if (awaitingHandshake && message.type === undefined) {
+    awaitingHandshake = false
+    if (message.error) { socket?.close(); return }
+    subscribeCourierModule()
+    window.dispatchEvent(new CustomEvent('dhole:notification:realtime-connected'))
+    return
+  }
+  if (message.type === 3 && message.invocationId === 'courier-module') {
+    resourceSubscriptionReady = !message.error
+    if (resourceSubscriptionReady) reconcileCourier()
+    return
+  }
+  if (message.type === 1 && message.target?.toLocaleLowerCase() === 'resourcechanged') {
+    const event = message.arguments?.[0] as { eventId?: string; eventType?: string; aggregateId?: string } | undefined
+    if (!resourceSubscriptionReady || !event?.eventId || event.eventType !== 'module.courier.changed.v1' ||
+        event.aggregateId?.toLowerCase() !== courierModuleId || courierResourceEventIds.has(event.eventId)) return
+    courierResourceEventIds.add(event.eventId)
+    if (courierResourceEventIds.size > 512) {
+      const first = courierResourceEventIds.values().next().value
+      if (first) courierResourceEventIds.delete(first)
+    }
+    reconcileCourier()
+    return
+  }
   if (message.type === 1 && message.target?.toLocaleLowerCase() === 'notificationreceived') {
     const notification = message.arguments?.[0] as SystemNotificationPush | undefined
     if (notification?.notificationId) handleNotification(notification)
@@ -282,6 +323,8 @@ async function connect() {
       }
 
       socket = ws
+      awaitingHandshake = true
+      resourceSubscriptionReady = false
       reconnectAttempt = 0
 
       ws.onmessage = (event) => {
@@ -293,13 +336,15 @@ async function connect() {
       }
 
       ws.onclose = () => {
-        if (socket === ws) socket = null
+        if (socket !== ws) return
+        socket = null
+        awaitingHandshake = false
+        resourceSubscriptionReady = false
         window.dispatchEvent(new CustomEvent('dhole:notification:realtime-disconnected'))
         scheduleReconnect()
       }
 
       ws.send(JSON.stringify({ protocol: 'json', version: 1 }) + recordSeparator)
-      window.dispatchEvent(new CustomEvent('dhole:notification:realtime-connected'))
     } catch (error) {
       const now = Date.now()
       if (now - lastFailureToastAt > 60_000) {
@@ -326,6 +371,9 @@ export async function startNotificationRealtime() {
 
 export async function stopNotificationRealtime() {
   stopped = true
+  awaitingHandshake = false
+  resourceSubscriptionReady = false
+  courierResourceEventIds.clear()
   reconnectAttempt = 0
   if (reconnectTimer !== null) {
     window.clearTimeout(reconnectTimer)
