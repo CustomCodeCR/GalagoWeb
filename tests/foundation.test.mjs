@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 const read = p => readFileSync(p,'utf8')
-test('no business modules or legacy router', () => {
+test('no ERP business modules or legacy router', () => {
   assert.equal(existsSync('src/modules'), false)
   const routes = read('src/core/router/index.ts')
   assert.doesNotMatch(routes, /\/pricing|\/crm|\/srm|\/operations/)
