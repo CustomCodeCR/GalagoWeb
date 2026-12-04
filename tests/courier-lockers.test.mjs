@@ -50,3 +50,23 @@ test('Locker default address, automatic lookup and scoped deletion',()=>{
   assert.ok(view.includes('useDhConfirm'))
   assert.ok(read('src/core/services/courierLockerService.ts').includes("'DELETE'"))
 })
+
+ test('Only the customer name uses uppercase entry and lookup',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(view.includes('v-model="nameModel"'))
+  assert.ok(view.includes('data.value.name=value.toUpperCase()'))
+  assert.ok(view.includes('data.value.name=result.name.toUpperCase()'))
+  assert.ok(view.includes('v-model="data.email"'))
+})
+
+test('Historical Excel preview confirms before import and uses DH file input',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(view.includes('api.previewExcel(encoded)'))
+  assert.ok(view.includes('api.importExcel(excelBase64.value,reason.value.trim())'))
+  assert.ok(view.includes('excelPreview.value.eligible>0'))
+  assert.ok(view.includes('type="file"'))
+  assert.ok(view.includes('haciendaStatus'))
+  const input=read('src/shared/components/atoms/DhInput.vue')
+  assert.ok(input.includes('props.uppercase'))
+  assert.ok(input.includes("emit('file-selected'"))
+})
