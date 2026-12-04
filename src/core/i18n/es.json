@@ -2241,6 +2241,9 @@
     "sjoAccountNumber": "Número de cuenta SJO",
     "invalidSjo": "El número de cuenta debe comenzar con SJO seguido de dígitos.",
     "title": "Dhole Courier",
-    "empty": "Administra los casilleros de Miami desde el menú Courier."
+    "empty": "Administra los casilleros de Miami desde el menú Courier.",
+    "unavailable": "Servicio Courier temporalmente no disponible (HTTP {status}). Intenta actualizar.",
+    "listUnavailable": "No se pudo consultar la lista de casilleros.",
+    "invalidResponse": "Respuesta inválida del servicio Courier."
   }
 }

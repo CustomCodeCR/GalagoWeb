@@ -2241,6 +2241,9 @@
     "sjoAccountNumber": "SJO account number",
     "invalidSjo": "Account number must begin with SJO followed by digits.",
     "title": "Dhole Courier",
-    "empty": "Manage Miami lockers from the Courier menu."
+    "empty": "Manage Miami lockers from the Courier menu.",
+    "unavailable": "Courier service temporarily unavailable (HTTP {status}). Try refreshing.",
+    "listUnavailable": "The locker list could not be retrieved.",
+    "invalidResponse": "Invalid response from the Courier service."
   }
 }
