@@ -25,7 +25,7 @@ test('SJO account is independent, optional for legacy imports and searchable',()
   assert.ok(view.includes("sjoAccountNumber:''"))
   assert.ok(view.includes("'lockerNumber','sjoAccountNumber'"))
   assert.ok(view.includes('validSjo'))
-  assert.ok(view.includes("item[key]??''"))
+  assert.ok(view.includes("latest[key]??''"))
   assert.ok(read('src/core/services/courierLockerService.ts').includes('sjoAccountNumber?:string'))
 })
 
@@ -38,4 +38,15 @@ test('Dashboard and locker translations are present in both supported languages'
     for(const key of keys) assert.ok(typeof messages[key]==='string'&&messages[key].trim(),lang+': '+key)
     for(const key of ['title','empty','sjoAccountNumber']) assert.ok(messages[key])
   }
+})
+
+test('Locker default address, automatic lookup and scoped deletion',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(view.includes('SJO609340'))
+  assert.ok(view.includes('1350 NW 121ST AVE'))
+  assert.ok(view.includes('lookupEpoch'))
+  assert.ok(view.includes('setTimeout(()=>void lookup(),450)'))
+  assert.ok(view.includes("scope('delete')"))
+  assert.ok(view.includes('useDhConfirm'))
+  assert.ok(read('src/core/services/courierLockerService.ts').includes("'DELETE'"))
 })
