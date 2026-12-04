@@ -18,7 +18,7 @@ const canSequence=computed(()=>admin.value&&scope('sequence.read'))
 const canManage=computed(()=>admin.value&&scope('sequence.manage'))
 const canImport=computed(()=>admin.value&&scope('import'))
 const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), search=ref(''), applied=ref('')
-const loading=ref(false), busy=ref(false), error=ref(''), notice=ref('')
+const loading=ref(false), busy=ref(false), error=ref(''), notice=ref(''), listFailed=ref(false)
 const selected=ref<Locker|null>(null), dialog=ref(false), config=ref(false), importing=ref(false), confirming=ref(false)
 const state=ref<Sequence|null>(null), next=ref(''), reason=ref(''), importText=ref('')
 const blank=():Required<LockerData>=>({identification:'',sjoAccountNumber:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:''})
@@ -34,6 +34,8 @@ function failure(e:unknown) {
   const message=e instanceof Error?e.message:''
   const value=e as { code?:string; status?:number; statusCode?:number; response?:{code?:string} }|undefined
   const code=value?.code??value?.response?.code??message
+  const status=value?.status??value?.statusCode
+  if (status!==undefined&&status>=500) {error.value=t('courier.unavailable',{status});return}
   error.value=code.includes('not_enabled')?t('courier.notEnabled'):value?.status===409||value?.statusCode===409||code.includes('conflict')?t('courier.conflict'):t('courier.failed')+(message?' '+message:'')
 }
 async function reload(){
@@ -43,9 +45,10 @@ async function reload(){
   try{
     const result=await api.list(page.value,applied.value)
     if(epoch!==requestEpoch||!canRead.value)return
-    rows.value=result.items;total.value=result.total
+    if(!result||!Array.isArray(result.items)||!Number.isSafeInteger(result.total)||result.total<0) throw new Error(t('courier.invalidResponse'))
+    rows.value=result.items;total.value=result.total;listFailed.value=false
     if(page.value>1&&rows.value.length===0){page.value--;await reload()}
-  }catch(e){if(epoch===requestEpoch){rows.value=[];total.value=0;failure(e)}}
+  }catch(e){if(epoch===requestEpoch){listFailed.value=true;failure(e)}}
   finally{if(epoch===requestEpoch)loading.value=false}
 }
 function doSearch(){applied.value=search.value.trim();page.value=1;void reload()}
@@ -132,7 +135,7 @@ onMounted(reload)
         <div class="min-w-0 flex-1"><DhInput v-model="search" :placeholder="t('courier.search')" :icon="Search" type="search"/></div>
         <DhButton :label="t('courier.refresh')" :icon="RefreshCw" type="submit" variant="secondary" :loading="loading"/>
       </form>
-      <DhDataTable :rows="rows" :columns="columns" :loading="loading" @row-click="open">
+      <DhDataTable :rows="rows" :columns="columns" :loading="loading" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="open">
         <template #cell-lockerNumber="{row}"><span class="font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span></template>
         <template #cell-sjoAccountNumber="{row}">{{row.sjoAccountNumber || "—"}}</template>
         <template #cell-actions="{row}">
@@ -144,11 +147,11 @@ onMounted(reload)
         </template>
       </DhDataTable>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <span class="text-sm text-[var(--dh-text-muted)]">{{t('courier.total')}}: {{total}}</span>
+        <span class="text-sm text-[var(--dh-text-muted)]">{{t('courier.total')}}: {{listFailed?'—':total}}</span>
         <div class="flex items-center gap-2">
-          <DhButton :label="t('courier.previous')" variant="secondary" :disabled="page<=1||loading" @click="turn(-1)"/>
+          <DhButton :label="t('courier.previous')" variant="secondary" :disabled="page<=1||loading||listFailed" @click="turn(-1)"/>
           <span>{{page}} / {{Math.max(1,Math.ceil(total/25))}}</span>
-          <DhButton :label="t('courier.nextPage')" variant="secondary" :disabled="page*25>=total||loading" @click="turn(1)"/>
+          <DhButton :label="t('courier.nextPage')" variant="secondary" :disabled="page*25>=total||loading||listFailed" @click="turn(1)"/>
         </div>
       </div>
     </section>
