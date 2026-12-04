@@ -1,3 +1,7 @@
+## [0.4.0] - 2026-12-04
+
+- Subscribe to the existing owner-authorized Courier module resource after SignalR handshake. Deduplicate events and reconcile REST on subscription/reconnection without adding new UI components. CI/staging pending.
+
 ## [0.3.3] - 2026-12-03
 
 - Persist all profile preference patches locally by user before Auth synchronization; replay pending edits after reload, preserve newer edits and restore cached appearance before mounting.
