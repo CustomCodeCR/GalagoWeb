@@ -2244,6 +2244,24 @@
     "empty": "Administra los casilleros de Miami desde el menú Courier.",
     "unavailable": "Servicio Courier temporalmente no disponible (HTTP {status}). Intenta actualizar.",
     "listUnavailable": "No se pudo consultar la lista de casilleros.",
-    "invalidResponse": "Respuesta inválida del servicio Courier."
+    "invalidResponse": "Respuesta inválida del servicio Courier.",
+    "customerSection": "Datos del cliente",
+    "shippingSection": "Dirección de envío en Estados Unidos",
+    "shippingHelp": "Los valores predeterminados son editables. La cuenta SJO se agrega automáticamente a la segunda línea de la dirección.",
+    "restoreDefaults": "Restaurar datos predeterminados",
+    "shippingPreview": "Dirección para compras",
+    "cityUSA": "Ciudad USA",
+    "stateUSA": "Estado USA",
+    "lookupidle": "Escribe la identificación para consultar Hacienda automáticamente.",
+    "lookuploading": "Consultando Hacienda…",
+    "lookupfound": "Nombre encontrado en Hacienda. Puedes editarlo.",
+    "lookupmissing": "No encontrado en Hacienda. Puedes completar el nombre manualmente.",
+    "lookupfailed": "Hacienda no está disponible. Puedes ingresar los datos manualmente o reintentar.",
+    "delete": "Eliminar",
+    "deleteHelp": "¿Eliminar el casillero {code}? Se conservará su historial y no se reutilizará el consecutivo.",
+    "deleted": "Casillero eliminado.",
+    "autoEmail": "Al crear el casillero, se encolará el correo de asignación con el PDF adjunto.",
+    "createSend": "Crear y notificar",
+    "savedQueued": "Casillero creado. Correo de asignación encolado."
   }
 }
