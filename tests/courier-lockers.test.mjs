@@ -28,3 +28,14 @@ test('SJO account is independent, optional for legacy imports and searchable',()
   assert.ok(view.includes("item[key]??''"))
   assert.ok(read('src/core/services/courierLockerService.ts').includes('sjoAccountNumber?:string'))
 })
+
+test('Dashboard and locker translations are present in both supported languages',()=>{
+  const home=read('src/views/HomeView.vue')
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  const keys=new Set([...((home+'\n'+view).matchAll(/t\('courier\.([A-Za-z0-9]+)'\)/g))].map(m=>m[1]))
+  for(const lang of ['es','en']){
+    const messages=JSON.parse(read('src/core/i18n/'+lang+'.json')).courier
+    for(const key of keys) assert.ok(typeof messages[key]==='string'&&messages[key].trim(),lang+': '+key)
+    for(const key of ['title','empty','sjoAccountNumber']) assert.ok(messages[key])
+  }
+})
