@@ -1,3 +1,8 @@
+## 0.7.2 - 2026-12-04
+
+- Normalize only customer locker names to uppercase on entry, Hacienda lookup, and persistence.
+- Keep historical import and sequence safeguards unchanged until migration conflicts are resolved.
+
 ## 0.7.1 - 2026-12-04 (candidate)
 - Synchronize release manifest with Courier production authorization and exact staging verification. Auth 1.35.1 remains the validated dependency.
 

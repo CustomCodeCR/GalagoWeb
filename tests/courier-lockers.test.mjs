@@ -50,3 +50,11 @@ test('Locker default address, automatic lookup and scoped deletion',()=>{
   assert.ok(view.includes('useDhConfirm'))
   assert.ok(read('src/core/services/courierLockerService.ts').includes("'DELETE'"))
 })
+
+ test('Only the customer name uses uppercase entry and lookup',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(view.includes('v-model="nameModel"'))
+  assert.ok(view.includes('data.value.name=value.toUpperCase()'))
+  assert.ok(view.includes('data.value.name=result.name.toUpperCase()'))
+  assert.ok(view.includes('v-model="data.email"'))
+})

@@ -26,6 +26,7 @@ const state=ref<Sequence|null>(null), next=ref(''), reason=ref(''), importText=r
 const blank=():Required<LockerData>=>({identification:'',sjoAccountNumber:'',executive:'',name:'',email:'',phone:'',address1USA:'',address2USA:'',phoneUSA:'',postalCodeUSA:'',cityUSA:'',stateUSA:''})
 const defaults={sjoAccountNumber:'SJO609340',address1USA:'1350 NW 121ST AVE',address2USA:'STE 689 EDIFICIO IFS PUERTA 1',phoneUSA:'+1 (305) 714-0023',postalCodeUSA:'33182-1542',cityUSA:'Miami',stateUSA:'Florida'}
 const data=ref<Required<LockerData>>(blank())
+const nameModel=computed({get:()=>data.value.name.toUpperCase(),set:(value:string)=>{data.value.name=value.toUpperCase()}})
 const mode=ref<'view'|'edit'|'create'>('create')
 const lookupStatus=ref<'idle'|'loading'|'found'|'missing'|'failed'>('idle')
 let lookupEpoch=0
@@ -97,7 +98,7 @@ async function lookup(){
     if(epoch!==lookupEpoch||!dialog.value||id!==normalizedId())return
     lookedUpId=id
     if(result?.name){
-      if(data.value.name===nameBefore){data.value.name=result.name;automaticName=result.name}
+      if(data.value.name===nameBefore){data.value.name=result.name.toUpperCase();automaticName=data.value.name}
       lookupStatus.value='found'
     }else lookupStatus.value='missing'
   }catch(e){
@@ -124,7 +125,7 @@ async function remove(item:Locker){
 async function save(){
   if(!editAllowed.value||busy.value||!formValid.value)return
   busy.value=true;error.value=''
-  try{if(selected.value)await api.update(selected.value.id,selected.value.revision,data.value);else await api.create(data.value)
+  try{data.value.name=data.value.name.toUpperCase();if(selected.value)await api.update(selected.value.id,selected.value.revision,data.value);else await api.create(data.value)
     close();notice.value=t(selected.value?'courier.saved':'courier.savedQueued');await reload()
   }catch(e){failure(e)}finally{busy.value=false}
 }
@@ -217,7 +218,7 @@ onMounted(reload)
           <h3 class="font-bold text-[var(--dh-text)]">{{t('courier.customerSection')}}</h3>
           <div class="grid gap-3 sm:grid-cols-2">
             <DhInput v-model="data.identification" :label="t('courier.identification')" :disabled="!editAllowed||busy"/>
-            <DhInput v-model="data.name" :label="t('courier.name')" :disabled="!editAllowed||busy"/>
+            <DhInput v-model="nameModel" :label="t('courier.name')" :disabled="!editAllowed||busy"/>
             <div v-if="editAllowed&&scope('create')" class="sm:col-span-2 flex flex-wrap items-center gap-2">
               <p class="flex-1 text-xs text-[var(--dh-text-muted)]" role="status">{{t('courier.lookup'+lookupStatus)}}</p>
               <DhButton v-if="validId()" :label="t('courier.lookup')" :icon="RefreshCw" size="sm" variant="secondary" :loading="lookupStatus==='loading'" :disabled="busy" @click="lookup"/>
