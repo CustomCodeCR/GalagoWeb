@@ -1,3 +1,11 @@
+## [0.6.1] - 2026-12-04
+
+- Restore missing Spanish and English dashboard messages and verify literal Courier translation keys; retain SJO, CF, DH components and realtime.
+
+## [0.6.0] - 2026-12-04
+
+- Add independent SJO account field, table column, search and historical import support using shared DH components; preserve CF sequence and realtime.
+
 ## [0.5.0] - 2026-12-03
 
 - Add permission-filtered Courier sidebar and Miami locker page with shared DH table, modal, input, textarea, buttons, Hacienda lookup, PDF and resend, historical import and CF sequence configuration. Reconcile with existing SignalR without overwriting edits. CI/staging pending.

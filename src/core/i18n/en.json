@@ -2189,7 +2189,7 @@
     "module": "Courier",
     "lockers": "Miami lockers",
     "subtitle": "Manage Miami lockers and customers",
-    "search": "Search by CF, ID, name or email",
+    "search": "Search by CF, SJO, ID, name or email",
     "new": "New locker",
     "edit": "Edit locker",
     "detail": "Locker details",
@@ -2237,6 +2237,10 @@
     "created": "Created",
     "updated": "Updated",
     "readOnly": "Read only",
-    "invalidJson": "JSON must be an array of 1 to 500 valid lockers."
+    "invalidJson": "JSON must be an array of 1 to 500 valid lockers.",
+    "sjoAccountNumber": "SJO account number",
+    "invalidSjo": "Account number must begin with SJO followed by digits.",
+    "title": "Dhole Courier",
+    "empty": "Manage Miami lockers from the Courier menu."
   }
 }
