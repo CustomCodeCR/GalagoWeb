@@ -16,6 +16,9 @@ const auth=useAuthStore()
 const {confirm}=useDhConfirm()
 const scope=(suffix:string)=>auth.hasScope('courier.miami-locker.'+suffix)
 const admin=computed(()=>['SuperAdmin','SuperUsuario','SuperUser'].some(role=>auth.hasRole(role)))
+const canTest=computed(()=>admin.value&&scope('create')&&scope('notify'))
+const testOnly=ref(false)
+const pendingTest=ref<{operationId:string;payload:string}|null>(null)
 const canRead=computed(()=>scope('read'))
 const canSequence=computed(()=>admin.value&&scope('sequence.read'))
 const canManage=computed(()=>admin.value&&scope('sequence.manage'))
@@ -83,6 +86,7 @@ async function open(item?:Locker,edit=false){
   if(busy.value)return
   cancelLookup();lookedUpId='';automaticName=''
   error.value='';notice.value=''
+  testOnly.value=false;pendingTest.value=null
   selected.value=item??null
   mode.value=item?(edit&&scope('update')?'edit':'view'):'create'
   data.value=blank()
@@ -99,7 +103,14 @@ async function open(item?:Locker,edit=false){
   else Object.assign(data.value,defaults,{executive:auth.displayName??''})
   dialog.value=true
 }
-function close(){cancelLookup();dialog.value=false}
+function close(){cancelLookup();dialog.value=false;testOnly.value=false;pendingTest.value=null}
+async function openTest(){
+  if(!canTest.value||busy.value)return
+  confirming.value=false;config.value=false
+  await open()
+  testOnly.value=true
+  Object.assign(data.value,{name:t('courier.testCustomer').toUpperCase(),phone:'00000000'})
+}
 async function lookup(){
   clearTimeout(lookupTimer)
   if(!dialog.value||!editAllowed.value||!scope('create')||!validId()||busy.value)return
@@ -135,11 +146,23 @@ async function remove(item:Locker){
   catch(e){failure(e)}finally{busy.value=false}
 }
 async function save(){
-  if(!editAllowed.value||busy.value||!formValid.value)return
+  if(testOnly.value||!editAllowed.value||busy.value||!formValid.value)return
   busy.value=true;error.value=''
   try{data.value.name=data.value.name.toUpperCase();if(selected.value)await api.update(selected.value.id,selected.value.revision,data.value);else await api.create(data.value)
     close();notice.value=t(selected.value?'courier.saved':'courier.savedQueued');await reload()
   }catch(e){failure(e)}finally{busy.value=false}
+}
+const validTest=computed(()=>canTest.value&&mode.value==='create'&&formValid.value&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.value.email.trim()))
+async function sendTest(){
+  if(!validTest.value||busy.value)return
+  const payload=JSON.stringify(data.value)
+  if(!await confirm({title:t('courier.testTitle'),message:t('courier.testConfirm',{email:data.value.email}),confirmLabel:t('courier.testSend')}))return
+  if(!validTest.value||busy.value||payload!==JSON.stringify(data.value))return
+  if(pendingTest.value?.payload!==payload)pendingTest.value={operationId:createUuid(),payload}
+  const operationId=pendingTest.value.operationId
+  busy.value=true;error.value=''
+  try{await api.testAssignment(data.value,operationId);close();notice.value=t('courier.testQueued')}
+  catch(e){failure(e)}finally{busy.value=false}
 }
 async function pdf(item:Locker){
   if(!canRead.value||busy.value)return
@@ -260,7 +283,7 @@ onMounted(reload)
         </template>
       </DhDataTable>
     </section>
-    <DhModal :open="dialog" :title="selected?selected.lockerNumber+' · '+t(editAllowed?'courier.edit':'courier.detail'):t('courier.new')" size="lg" @close="!busy&&close()">
+    <DhModal :open="dialog" :title="testOnly?t('courier.testTitle'):selected?selected.lockerNumber+' · '+t(editAllowed?'courier.edit':'courier.detail'):t('courier.new')" size="lg" @close="!busy&&close()">
       <form class="space-y-5" @submit.prevent="save">
         <section class="space-y-3">
           <h3 class="font-bold text-[var(--dh-text)]">{{t('courier.customerSection')}}</h3>
@@ -290,7 +313,8 @@ onMounted(reload)
         </section>
         <p v-if="selected?.historicalCode" class="text-xs text-[var(--dh-text-muted)]">{{t('courier.haciendaStatus')}}: {{t('courier.haciendaState'+(selected.haciendaStatus??'notRequested'))}}</p>
         <p v-if="selected" class="text-xs text-[var(--dh-text-muted)]">{{t('courier.created')}}: {{new Date(selected.createdAtUtc).toLocaleString()}}</p>
-        <p v-if="mode==='create'" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.autoEmail')}}</p>
+        <p v-if="mode==='create'&&!testOnly" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.autoEmail')}}</p>
+        <p v-if="mode==='create'&&canTest" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.testHelp')}}</p>
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
         <div class="flex flex-wrap justify-end gap-2">
           <DhButton v-if="selected&&mode==='view'&&scope('delete')" :label="t('courier.delete')" :icon="Trash2" variant="danger" :disabled="busy" class="mr-auto" @click="remove(selected)"/>
@@ -298,7 +322,8 @@ onMounted(reload)
           <DhButton v-if="selected&&mode==='view'&&scope('update')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
           <DhButton v-if="selected&&mode==='view'" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>
           <DhButton v-if="selected&&mode==='view'&&scope('notify')" :label="t('courier.notify')" :icon="Mail" variant="secondary" :disabled="busy||!canNotifyLocker(selected)" @click="notify(selected)"/>
-          <DhButton v-if="editAllowed" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid" :loading="busy"/>
+          <DhButton v-if="mode==='create'&&canTest" :label="t('courier.testSend')" :icon="Mail" type="button" :variant="testOnly?'primary':'secondary'" :disabled="!validTest||busy" :loading="testOnly&&busy" @click="sendTest"/>
+          <DhButton v-if="editAllowed&&!testOnly" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid" :loading="busy"/>
         </div>
       </form>
     </DhModal>
@@ -311,13 +336,15 @@ onMounted(reload)
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
         <div class="flex flex-wrap justify-end gap-2">
           <DhButton v-if="canImport&&state&&!state.automaticEnabled" :label="t('courier.import')" variant="secondary" :disabled="busy" @click="openImport"/>
+          <DhButton v-if="canTest" :label="t('courier.testTitle')" :icon="Mail" variant="secondary" :disabled="busy" @click="openTest"/>
           <DhButton v-if="canManage" :label="t('courier.activate')" :disabled="!validSequence||busy" @click="confirming=true"/>
         </div>
       </div>
     </DhModal>
     <DhModal :open="confirming" :title="t('courier.confirmSequence')" priority @close="!busy&&(confirming=false)">
       <p>{{t('courier.confirmHelp')}} CF{{next}}</p>
-      <template #footer><div class="flex justify-end gap-2"><DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="confirming=false"/><DhButton :label="t('courier.activate')" :loading="busy" @click="configure"/></div></template>
+      <p v-if="canTest" class="mt-3 text-sm text-[var(--dh-text-muted)]">{{t('courier.testHelp')}}</p>
+      <template #footer><div class="flex flex-wrap justify-end gap-2"><DhButton v-if="canTest" :label="t('courier.testTitle')" :icon="Mail" variant="secondary" :disabled="busy" @click="openTest"/><DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="confirming=false"/><DhButton :label="t('courier.activate')" :loading="busy" @click="configure"/></div></template>
     </DhModal>
     <DhModal :open="importing" :title="t('courier.import')" size="lg" @close="closeImport">
       <div class="space-y-4">
