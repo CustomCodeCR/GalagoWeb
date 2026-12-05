@@ -44,7 +44,14 @@ const editAllowed=computed(()=>mode.value==='edit'?scope('update'):mode.value===
 const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.trim())
 const historical=computed(()=>!!selected.value?.historicalCode)
 const formValid=computed(()=>(historical.value||!data.value.identification.trim()||validId())&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):k==='identification'||(historical.value&&(k==='email'||k==='phone'))?true:data.value[k].trim().length>0))
-const columns=computed(()=>['lockerNumber','sjoAccountNumber','identification','name','executive','email','phone','haciendaStatus','actions'].map(key=>({key,label:t('courier.'+(key==='lockerNumber'?'code':key))})))
+const columns=computed(()=>[
+  {key:'lockerNumber',label:t('courier.code'),width:'12%'},
+  {key:'name',label:t('courier.name'),width:'29%'},
+  {key:'email',label:t('courier.email'),width:'24%'},
+  {key:'phone',label:t('courier.phone'),width:'13%'},
+  {key:'haciendaStatus',label:t('courier.haciendaStatus'),width:'12%'},
+  {key:'actions',label:t('courier.actions'),width:'10%',align:'center' as const},
+])
 let requestEpoch=0
 const pendingNotification=new Map<string,string>()
 function failure(e:unknown) {
@@ -224,23 +231,38 @@ onMounted(reload)
     </DhPageHeader>
     <p v-if="notice" role="status" class="text-sm text-[var(--dh-text)]">{{notice}}</p>
     <p v-if="error&&!editing" role="alert" class="text-sm text-red-500">{{error}}</p>
-    <section class="dh-glass dh-liquid rounded-[32px] p-4 sm:p-6 space-y-4">
+    <section class="min-w-0 space-y-4">
       <form class="flex flex-wrap items-end gap-3" @submit.prevent="doSearch">
         <div class="min-w-0 flex-1"><DhInput v-model="search" :placeholder="t('courier.search')" :icon="Search" type="search"/></div>
         <DhButton :label="t('courier.refresh')" :icon="RefreshCw" type="submit" variant="secondary" :loading="loading"/>
       </form>
+      <p v-if="!listFailed" role="status" class="text-xs font-semibold text-[var(--dh-text-muted)]">{{t('courier.lockers')}} · {{total.toLocaleString()}}</p>
       <DhDataTable :rows="rows" :columns="columns" :loading="loading" :page="page" :page-size="pageSize" :total="total" :pagination-unavailable="listFailed" @update:page="changePage" @update:page-size="changePageSize" :empty-text="listFailed?t('courier.listUnavailable'):undefined" @row-click="row=>open(row)">
-        <template #cell-lockerNumber="{row}"><span class="font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span></template>
-        <template #cell-sjoAccountNumber="{row}">{{row.sjoAccountNumber || "—"}}</template>
-        <template #cell-name="{row}">{{String(row.name??'').toUpperCase()}}</template>
-        <template #cell-haciendaStatus="{row}">{{t('courier.haciendaState'+(row.haciendaStatus??'notRequested'))}}</template>
+        <template #cell-lockerNumber="{row}">
+          <div class="min-w-0 space-y-1">
+            <span class="block font-black text-[var(--dh-primary)]">{{row.lockerNumber}}</span>
+            <span v-if="row.sjoAccountNumber" class="block text-xs text-[var(--dh-text-muted)]">{{row.sjoAccountNumber}}</span>
+          </div>
+        </template>
+        <template #cell-name="{row}">
+          <div class="min-w-0 space-y-1">
+            <span class="block font-semibold text-[var(--dh-text)] [overflow-wrap:anywhere]">{{String(row.name??'').toUpperCase()}}</span>
+            <span v-if="row.identification" class="block text-xs text-[var(--dh-text-muted)]">{{row.identification}}</span>
+          </div>
+        </template>
+        <template #cell-email="{row}"><span class="block min-w-0 [overflow-wrap:anywhere]">{{row.email || '—'}}</span></template>
+        <template #cell-phone="{row}"><span class="block [overflow-wrap:anywhere]">{{row.phone || '—'}}</span></template>
+        <template #cell-haciendaStatus="{row}">
+          <span class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--dh-text-soft)]">
+            <span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full bg-current opacity-70"/>
+            {{t('courier.haciendaState'+(row.haciendaStatus??'notRequested'))}}
+          </span>
+        </template>
         <template #cell-actions="{row}">
-          <div class="flex flex-wrap gap-2">
-            <DhButton :label="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" @click.stop="open(row)"/>
-            <DhButton v-if="scope('update')" :label="t('courier.edit')" :icon="Pencil" size="sm" variant="ghost" @click.stop="open(row,true)"/>
-            <DhButton v-if="scope('delete')" :label="t('courier.delete')" :icon="Trash2" size="sm" variant="danger" :disabled="busy" @click.stop="remove(row)"/>
-            <DhButton :label="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click.stop="pdf(row)"/>
-            <DhButton v-if="scope('notify')" :label="t('courier.notify')" :icon="Mail" size="sm" variant="ghost" :disabled="busy||!canNotifyLocker(row)" @click.stop="notify(row)"/>
+          <div data-row-action class="flex flex-nowrap items-center justify-center gap-1">
+            <DhButton :aria-label="t('courier.detail')" :title="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" :disabled="busy" @click.stop="open(row)"/>
+            <DhButton v-if="scope('update')" :aria-label="t('courier.edit')" :title="t('courier.edit')" :icon="Pencil" size="sm" variant="ghost" :disabled="busy" @click.stop="open(row,true)"/>
+            <DhButton :aria-label="t('courier.pdf')" :title="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click.stop="pdf(row)"/>
           </div>
         </template>
       </DhDataTable>
@@ -278,6 +300,7 @@ onMounted(reload)
         <p v-if="mode==='create'" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.autoEmail')}}</p>
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
         <div class="flex flex-wrap justify-end gap-2">
+          <DhButton v-if="selected&&mode==='view'&&scope('delete')" :label="t('courier.delete')" :icon="Trash2" variant="danger" :disabled="busy" class="mr-auto" @click="remove(selected)"/>
           <DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="close"/>
           <DhButton v-if="selected&&mode==='view'&&scope('update')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
           <DhButton v-if="selected&&mode==='view'" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>

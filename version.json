@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "GalagoWeb",
-  "version": "0.8.2",
-  "ecosystemVersion": "3.0.3",
-  "releaseId": "DH-20261204-GALAGO-HISTORICAL-HEADERS-303",
+  "version": "0.8.3",
+  "ecosystemVersion": "3.0.7",
+  "releaseId": "DH-20261205-COURIER-ASSIGNMENT-LAYOUT-307",
   "releaseStatus": "candidate-ci-staging-pending"
 }
