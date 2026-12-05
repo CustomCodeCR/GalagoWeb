@@ -84,3 +84,11 @@ test('Locker list keeps actions compact and secondary operations in the detail m
   assert.ok(view.includes('@click="notify(selected)"'))
   assert.ok(view.includes(':total="total"'))
 })
+
+ test('Hacienda status is not a list column; automatic lookup remains enabled',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  assert.ok(!view.includes("key:'haciendaStatus'"))
+  assert.ok(!view.includes('#cell-haciendaStatus'))
+  assert.ok(view.includes('setTimeout(()=>void lookup(),450)'))
+  assert.ok(view.includes(':total="total"'))
+})

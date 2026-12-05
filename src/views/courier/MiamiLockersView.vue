@@ -45,11 +45,10 @@ const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.tri
 const historical=computed(()=>!!selected.value?.historicalCode)
 const formValid=computed(()=>(historical.value||!data.value.identification.trim()||validId())&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):k==='identification'||(historical.value&&(k==='email'||k==='phone'))?true:data.value[k].trim().length>0))
 const columns=computed(()=>[
-  {key:'lockerNumber',label:t('courier.code'),width:'12%'},
-  {key:'name',label:t('courier.name'),width:'29%'},
-  {key:'email',label:t('courier.email'),width:'24%'},
-  {key:'phone',label:t('courier.phone'),width:'13%'},
-  {key:'haciendaStatus',label:t('courier.haciendaStatus'),width:'12%'},
+  {key:'lockerNumber',label:t('courier.code'),width:'14%'},
+  {key:'name',label:t('courier.name'),width:'33%'},
+  {key:'email',label:t('courier.email'),width:'28%'},
+  {key:'phone',label:t('courier.phone'),width:'15%'},
   {key:'actions',label:t('courier.actions'),width:'10%',align:'center' as const},
 ])
 let requestEpoch=0
@@ -252,12 +251,6 @@ onMounted(reload)
         </template>
         <template #cell-email="{row}"><span class="block min-w-0 [overflow-wrap:anywhere]">{{row.email || '—'}}</span></template>
         <template #cell-phone="{row}"><span class="block [overflow-wrap:anywhere]">{{row.phone || '—'}}</span></template>
-        <template #cell-haciendaStatus="{row}">
-          <span class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--dh-text-soft)]">
-            <span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full bg-current opacity-70"/>
-            {{t('courier.haciendaState'+(row.haciendaStatus??'notRequested'))}}
-          </span>
-        </template>
         <template #cell-actions="{row}">
           <div data-row-action class="flex flex-nowrap items-center justify-center gap-1">
             <DhButton :aria-label="t('courier.detail')" :title="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" :disabled="busy" @click.stop="open(row)"/>
