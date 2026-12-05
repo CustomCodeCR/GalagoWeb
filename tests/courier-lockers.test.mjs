@@ -70,3 +70,16 @@ test('Historical Excel preview confirms before import and uses DH file input',()
   assert.ok(input.includes('props.uppercase'))
   assert.ok(input.includes("emit('file-selected'"))
 })
+
+
+test('Locker list keeps actions compact and secondary operations in the detail modal',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  const actions=view.split('#cell-actions')[1].split('</template>')[0]
+  assert.ok(actions.includes('flex-nowrap'))
+  assert.ok(actions.includes(':aria-label'))
+  assert.ok(!actions.includes('courier.delete'))
+  assert.ok(!actions.includes('courier.notify'))
+  assert.ok(view.includes('@click="remove(selected)"'))
+  assert.ok(view.includes('@click="notify(selected)"'))
+  assert.ok(view.includes(':total="total"'))
+})
