@@ -23,7 +23,8 @@ test('Courier service calls authenticated shared API and protected PDF transport
 test('SJO account is independent, optional for legacy imports and searchable',()=>{
   const view=read('src/views/courier/MiamiLockersView.vue')
   assert.ok(view.includes("sjoAccountNumber:''"))
-  assert.ok(view.includes("'lockerNumber','sjoAccountNumber'"))
+  assert.ok(view.includes('row.sjoAccountNumber'))
+  assert.ok(view.includes("key:'lockerNumber'"))
   assert.ok(view.includes('validSjo'))
   assert.ok(view.includes("latest[key]??''"))
   assert.ok(read('src/core/services/courierLockerService.ts').includes('sjoAccountNumber?:string'))
@@ -69,4 +70,17 @@ test('Historical Excel preview confirms before import and uses DH file input',()
   const input=read('src/shared/components/atoms/DhInput.vue')
   assert.ok(input.includes('props.uppercase'))
   assert.ok(input.includes("emit('file-selected'"))
+})
+
+
+test('Locker list keeps actions compact and secondary operations in the detail modal',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  const actions=view.split('#cell-actions')[1].split('</template>')[0]
+  assert.ok(actions.includes('flex-nowrap'))
+  assert.ok(actions.includes(':aria-label'))
+  assert.ok(!actions.includes('courier.delete'))
+  assert.ok(!actions.includes('courier.notify'))
+  assert.ok(view.includes('@click="remove(selected)"'))
+  assert.ok(view.includes('@click="notify(selected)"'))
+  assert.ok(view.includes(':total="total"'))
 })
