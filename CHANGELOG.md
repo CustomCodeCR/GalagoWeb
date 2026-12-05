@@ -1,3 +1,7 @@
+## 0.9.0 - 2026-12-05 (candidate)
+
+- Test assignment email and PDF before sequence activation via existing DH form, confirmation and buttons. Keep real creation separate and preserve historical import, automatic numbering, scopes and realtime.
+
 ## 0.8.4 - 2026-12-05 (candidate)
 
 - Hide Hacienda status from the Miami locker list and redistribute column widths. Retain automatic lookup, historical review, server-side pagination, permissions and realtime.

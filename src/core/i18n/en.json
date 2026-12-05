@@ -2288,6 +2288,12 @@
     "haciendaStatenotFound": "Not found",
     "haciendaStateinvalid": "Invalid identification",
     "haciendaStatefailed": "Unavailable",
-    "haciendaStatemanual": "Manual name"
+    "haciendaStatemanual": "Manual name",
+    "testTitle": "Test assignment",
+    "testSend": "Send test email",
+    "testCustomer": "Example customer",
+    "testHelp": "Test the email and PDF without enabling numbering, consuming a CF code or closing historical import. Use your own email. CF-PRUEBA is not valid for purchases.",
+    "testConfirm": "A test email will be queued for {email}, with the CF-PRUEBA PDF. No locker will be created and the sequence will not change.",
+    "testQueued": "Test email queued. No locker was created and numbering was not enabled. Check your inbox."
   }
 }
