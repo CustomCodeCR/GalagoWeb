@@ -92,3 +92,15 @@ test('Locker list keeps actions compact and secondary operations in the detail m
   assert.ok(view.includes('setTimeout(()=>void lookup(),450)'))
   assert.ok(view.includes(':total="total"'))
 })
+
+ test('Assignment test is a separate scoped action and never creates a real locker',()=>{
+  const view=read('src/views/courier/MiamiLockersView.vue')
+  const send=view.split('async function sendTest(){')[1].split('async function pdf(')[0]
+  assert.ok(send.includes('api.testAssignment'))
+  assert.ok(!send.includes('api.create('))
+  assert.ok(!send.includes('api.configure('))
+  assert.ok(view.includes("admin.value&&scope('create')&&scope('notify')"))
+  assert.ok(view.includes('if(testOnly.value||!editAllowed.value'))
+  assert.ok(view.includes('@click="openTest"'))
+  assert.ok(read('src/core/services/courierLockerService.ts').includes('/test-assignment?operationId='))
+})
