@@ -1,3 +1,7 @@
+## 0.8.3 - 2026-12-05 (candidate)
+
+- Compact Miami lockers into six readable columns; show SJO and identification with their related records, use accessible DH icon actions, keep resend and delete in the detail modal, and preserve server pagination and realtime.
+
 ## 0.8.2 - 2026-12-04 (candidate)
 
 - Clarify that historical imports accept both original Dynamics and normalized CF Excel files, using the existing DH import modal. Coordinate with GalagoCourierService 0.8.1.
