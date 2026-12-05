@@ -23,7 +23,8 @@ test('Courier service calls authenticated shared API and protected PDF transport
 test('SJO account is independent, optional for legacy imports and searchable',()=>{
   const view=read('src/views/courier/MiamiLockersView.vue')
   assert.ok(view.includes("sjoAccountNumber:''"))
-  assert.ok(view.includes("'lockerNumber','sjoAccountNumber'"))
+  assert.ok(view.includes('row.sjoAccountNumber'))
+  assert.ok(view.includes("key:'lockerNumber'"))
   assert.ok(view.includes('validSjo'))
   assert.ok(view.includes("latest[key]??''"))
   assert.ok(read('src/core/services/courierLockerService.ts').includes('sjoAccountNumber?:string'))
