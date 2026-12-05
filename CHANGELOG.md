@@ -1,3 +1,7 @@
+## 0.8.4 - 2026-12-05 (candidate)
+
+- Hide Hacienda status from the Miami locker list and redistribute column widths. Retain automatic lookup, historical review, server-side pagination, permissions and realtime.
+
 ## 0.8.3 - 2026-12-05 (candidate)
 
 - Compact Miami lockers into six readable columns; show SJO and identification with their related records, use accessible DH icon actions, keep resend and delete in the detail modal, and preserve server pagination and realtime.
