@@ -2288,6 +2288,12 @@
     "haciendaStatenotFound": "No encontrado",
     "haciendaStateinvalid": "Identificación inválida",
     "haciendaStatefailed": "No disponible",
-    "haciendaStatemanual": "Nombre manual"
+    "haciendaStatemanual": "Nombre manual",
+    "testTitle": "Probar asignación",
+    "testSend": "Enviar correo de prueba",
+    "testCustomer": "Cliente de ejemplo",
+    "testHelp": "Prueba el correo y el PDF sin activar la numeración, consumir un CF ni cerrar la importación histórica. Usa tu propio correo. El código CF-PRUEBA no es válido para compras.",
+    "testConfirm": "Se encolará un correo de prueba para {email}, con el PDF CF-PRUEBA. No se creará ningún casillero ni se modificará el consecutivo.",
+    "testQueued": "Correo de prueba encolado. No se creó un casillero ni se activó la numeración. Revisa tu buzón."
   }
 }
