@@ -20,6 +20,7 @@ export const courierLockerService={
   lookup:(id:string)=>request<{name:string;identification:string}>('GET','/hacienda/lookup?'+new URLSearchParams({identificacion:id})),
   pdf:(id:string)=>fetchProtectedBlob(base+'/'+encodeURIComponent(id)+'/pdf'),
   notify:(id:string,operationId:string)=>request<{queued:boolean;duplicate:boolean}>('POST','/'+encodeURIComponent(id)+'/notifications?operationId='+encodeURIComponent(operationId)),
+  testAssignment:(data:LockerData,operationId:string)=>request<{queued:boolean;duplicate:boolean}>('POST','/test-assignment?operationId='+encodeURIComponent(operationId),data),
   sequence:()=>request<Sequence>('GET','/sequence'),
   configure:(nextNumber:number,expectedNextNumber:number,reason:string)=>request<Sequence>('PUT','/sequence',{nextNumber,expectedNextNumber,reason}),
   previewExcel:(excelBase64:string)=>request<ExcelImportPreview>('POST','/historical-import',{rows:[],reason:'',excelBase64,previewOnly:true},createUuid()),
