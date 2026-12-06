@@ -1,3 +1,7 @@
+## 0.9.1 - 2026-12-05 (candidate)
+
+- Fix test email action blocked by a second overlay at the same z-index. The explicit send button calls the existing authenticated POST directly, shows loading/errors, reuses the retry key, and requires a positive queue acknowledgment. Exercise the real action and service adapter in executable tests.
+
 ## 0.9.0 - 2026-12-05 (candidate)
 
 - Test assignment email and PDF before sequence activation via existing DH form, confirmation and buttons. Keep real creation separate and preserve historical import, automatic numbering, scopes and realtime.

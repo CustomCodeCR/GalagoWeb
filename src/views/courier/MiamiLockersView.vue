@@ -18,6 +18,7 @@ const scope=(suffix:string)=>auth.hasScope('courier.miami-locker.'+suffix)
 const admin=computed(()=>['SuperAdmin','SuperUsuario','SuperUser'].some(role=>auth.hasRole(role)))
 const canTest=computed(()=>admin.value&&scope('create')&&scope('notify'))
 const testOnly=ref(false)
+const sendingTest=ref(false)
 const pendingTest=ref<{operationId:string;payload:string}|null>(null)
 const canRead=computed(()=>scope('read'))
 const canSequence=computed(()=>admin.value&&scope('sequence.read'))
@@ -154,15 +155,17 @@ async function save(){
 }
 const validTest=computed(()=>canTest.value&&mode.value==='create'&&formValid.value&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.value.email.trim()))
 async function sendTest(){
-  if(!validTest.value||busy.value)return
+  if(busy.value)return
+  if(!validTest.value){error.value=t('courier.invalid');return}
   const payload=JSON.stringify(data.value)
-  if(!await confirm({title:t('courier.testTitle'),message:t('courier.testConfirm',{email:data.value.email}),confirmLabel:t('courier.testSend')}))return
-  if(!validTest.value||busy.value||payload!==JSON.stringify(data.value))return
   if(pendingTest.value?.payload!==payload)pendingTest.value={operationId:createUuid(),payload}
   const operationId=pendingTest.value.operationId
-  busy.value=true;error.value=''
-  try{await api.testAssignment(data.value,operationId);close();notice.value=t('courier.testQueued')}
-  catch(e){failure(e)}finally{busy.value=false}
+  busy.value=true;sendingTest.value=true;error.value='';notice.value=''
+  try{
+    const result=await api.testAssignment(JSON.parse(payload) as LockerData,operationId)
+    if(!result||!(result.queued===true||result.duplicate===true))throw new Error(t('courier.invalidResponse'))
+    close();notice.value=t('courier.testQueued')
+  }catch(e){failure(e)}finally{sendingTest.value=false;busy.value=false}
 }
 async function pdf(item:Locker){
   if(!canRead.value||busy.value)return
@@ -315,6 +318,7 @@ onMounted(reload)
         <p v-if="selected" class="text-xs text-[var(--dh-text-muted)]">{{t('courier.created')}}: {{new Date(selected.createdAtUtc).toLocaleString()}}</p>
         <p v-if="mode==='create'&&!testOnly" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.autoEmail')}}</p>
         <p v-if="mode==='create'&&canTest" class="text-sm text-[var(--dh-text-muted)]">{{t('courier.testHelp')}}</p>
+        <p v-if="mode==='create'&&canTest&&data.email" class="text-sm text-[var(--dh-text)]">{{t('courier.testRecipient',{email:data.email})}}</p>
         <p v-if="error" role="alert" class="text-sm text-red-500">{{error}}</p>
         <div class="flex flex-wrap justify-end gap-2">
           <DhButton v-if="selected&&mode==='view'&&scope('delete')" :label="t('courier.delete')" :icon="Trash2" variant="danger" :disabled="busy" class="mr-auto" @click="remove(selected)"/>
@@ -322,8 +326,8 @@ onMounted(reload)
           <DhButton v-if="selected&&mode==='view'&&scope('update')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
           <DhButton v-if="selected&&mode==='view'" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>
           <DhButton v-if="selected&&mode==='view'&&scope('notify')" :label="t('courier.notify')" :icon="Mail" variant="secondary" :disabled="busy||!canNotifyLocker(selected)" @click="notify(selected)"/>
-          <DhButton v-if="mode==='create'&&canTest" :label="t('courier.testSend')" :icon="Mail" type="button" :variant="testOnly?'primary':'secondary'" :disabled="!validTest||busy" :loading="testOnly&&busy" @click="sendTest"/>
-          <DhButton v-if="editAllowed&&!testOnly" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid" :loading="busy"/>
+          <DhButton v-if="mode==='create'&&canTest" :label="t('courier.testSend')" :icon="Mail" type="button" :variant="testOnly?'primary':'secondary'" :disabled="!validTest||busy" :loading="sendingTest" @click.stop="sendTest"/>
+          <DhButton v-if="editAllowed&&!testOnly" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid||busy" :loading="busy&&!sendingTest"/>
         </div>
       </form>
     </DhModal>
