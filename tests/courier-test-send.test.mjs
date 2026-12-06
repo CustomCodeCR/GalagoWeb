@@ -12,7 +12,7 @@ function setup(transport){
   // Execute the actual Vue action and real API adapter, mocking only the authenticated transport.
   const serviceSource=read('src/core/services/courierLockerService.ts').replace(/^import .*$/gm,'').replace('export const courierLockerService','const courierLockerService')
   const serviceJs=ts.transpileModule(serviceSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText
-  const api=new Function('callEndpoint','fetchProtectedBlob','createUuid',serviceJs+'\nreturn courierLockerService;')(transport,()=>{},()=>operationId)
+  const api=new Function('exports','callEndpoint','fetchProtectedBlob','createUuid',serviceJs+'\nreturn courierLockerService;')({},transport,()=>{},()=>operationId)
   const source=read('src/views/courier/MiamiLockersView.vue')
   const start=source.indexOf('async function sendTest(){')
   const end=source.indexOf('async function pdf(',start)
@@ -23,7 +23,7 @@ function setup(transport){
   let closed=0
   const close=()=>{closed++;state.pendingTest.value=null}
   const failure=e=>{state.error.value=e.message}
-  const fn=new Function(...Object.keys(state),'api','createUuid','t','close','failure',js+'\nreturn sendTest;')(...Object.values(state),api,()=>operationId,x=>x,close,failure)
+  const fn=new Function('exports',...Object.keys(state),'api','createUuid','t','close','failure',js+'\nreturn sendTest;')({},...Object.values(state),api,()=>operationId,x=>x,close,failure)
   return {state,fn,closed:()=>closed}
 }
 
