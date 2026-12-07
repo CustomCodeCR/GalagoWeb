@@ -1,8 +1,8 @@
 {
-  "release": "0.9.2",
+  "release": "0.10.0",
   "components": {
     "GalagoWeb": {
-      "version": "0.9.2",
+      "version": "0.10.0",
       "previousVersion": "0.9.1",
       "status": "candidate-ci-staging-pending"
     },
@@ -12,9 +12,9 @@
       "status": "unchanged-endpoint-and-production-deploy-verified"
     },
     "DholeAuthService": {
-      "version": "2.0.1",
-      "previousVersion": "2.0.1",
-      "status": "unchanged-develop-and-master-verified"
+      "version": "2.3.0",
+      "previousVersion": "2.2.1",
+      "status": "candidate-ci-staging-pending"
     }
   },
   "designSource": {
@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "DholeAuthService": {
-      "minimumVersion": "1.35.1",
+      "minimumVersion": "2.3.0",
       "profileEndpoint": "/api/auth/profile/me"
     },
     "DholeNotificationsService": {

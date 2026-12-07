@@ -476,6 +476,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   function hasValidSession(): boolean {
     if (!accessToken.value || !sessionId.value) return false
+    const grants = currentTokenPayload.value?.dhole_systems
+    if (typeof grants === 'string' && !grants.split(',').includes('courier')) return false
 
     if (isImpersonating.value) {
       return !isAccessTokenExpired(accessToken.value)

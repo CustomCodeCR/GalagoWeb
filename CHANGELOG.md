@@ -1,3 +1,7 @@
+## 0.10.0 - 2026-12-07 (candidate)
+
+- Send the Courier system identifier at login and check the signed system grants on restored sessions. Keep the mandatory password change within Courier.
+
 ## 0.9.2 - 2026-12-07 (candidate)
 
 - Correct Courier temporary-password branding in Spanish and English and describe the three steps in its existing DH password form. Preserve the existing mandatory password route, password submission and logout behavior.
