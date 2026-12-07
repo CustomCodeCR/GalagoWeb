@@ -65,6 +65,12 @@ async function save() {
       </p>
     </div>
 
+    <ol class="list-decimal space-y-1 ps-5 text-sm text-[var(--dh-text-muted)]">
+      <li>{{ t('auth.temporaryPassword.steps[0]') }}</li>
+      <li>{{ t('auth.temporaryPassword.steps[1]') }}</li>
+      <li>{{ t('auth.temporaryPassword.steps[2]') }}</li>
+    </ol>
+
     <DhPasswordInput
       v-model="password"
       :label="t('auth.temporaryPassword.newPassword')"
