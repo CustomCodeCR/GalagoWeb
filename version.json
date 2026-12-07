@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "GalagoWeb",
-  "version": "0.10.0",
-  "ecosystemVersion": "3.5.0",
-  "releaseId": "DH-20261207-USER-SYSTEM-ACCESS-350",
+  "version": "0.10.1",
+  "ecosystemVersion": "3.5.1",
+  "releaseId": "DH-20261207-LOGIN-AUTOFILL-351",
   "releaseStatus": "candidate-ci-staging-pending"
 }
