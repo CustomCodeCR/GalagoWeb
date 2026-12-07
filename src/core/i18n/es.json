@@ -177,7 +177,8 @@
     "loginError": "Correo o contraseña incorrectos.",
     "temporaryPassword": {
       "title": "Cambie su contraseña",
-      "subtitle": "Está utilizando una contraseña temporal. Para continuar en DHOLE ERP debe crear una contraseña personal.",
+      "subtitle": "Está utilizando una contraseña temporal. Para continuar en DHOLE COURIER debe crear una contraseña personal.",
+      "steps": ["Digite una nueva contraseña personal.", "Confirme la misma contraseña y presione Guardar nueva contraseña.", "Ingrese nuevamente en DHOLE COURIER con su correo y su nueva contraseña."],
       "newPassword": "Nueva contraseña",
       "newPasswordPlaceholder": "Digite su nueva contraseña",
       "confirmPassword": "Confirmar contraseña",
