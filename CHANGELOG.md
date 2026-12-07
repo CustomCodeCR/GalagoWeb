@@ -1,3 +1,7 @@
+## 0.10.1 - 2026-12-07 (candidate)
+
+- Fix login submission after browser autofill by reading native form values, declare credential autocomplete attributes on shared DH inputs, preserve password verbatim and omit any previous bearer on login. Existing Auth grants and password verification remain unchanged.
+
 ## 0.10.0 - 2026-12-07 (candidate)
 
 - Send the Courier system identifier at login and check the signed system grants on restored sessions. Keep the mandatory password change within Courier.
