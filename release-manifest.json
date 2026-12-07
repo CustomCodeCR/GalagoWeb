@@ -1,9 +1,9 @@
 {
-  "release": "0.9.1",
+  "release": "0.10.0",
   "components": {
     "GalagoWeb": {
-      "version": "0.9.1",
-      "previousVersion": "0.9.0",
+      "version": "0.10.0",
+      "previousVersion": "0.9.1",
       "status": "candidate-ci-staging-pending"
     },
     "GalagoCourierService": {
@@ -12,9 +12,9 @@
       "status": "unchanged-endpoint-and-production-deploy-verified"
     },
     "DholeAuthService": {
-      "version": "2.0.1",
-      "previousVersion": "2.0.1",
-      "status": "unchanged-develop-and-master-verified"
+      "version": "2.3.0",
+      "previousVersion": "2.2.1",
+      "status": "candidate-ci-staging-pending"
     }
   },
   "designSource": {
@@ -22,7 +22,7 @@
     "version": "1.186.11",
     "commit": "99c18da12227b3681c3dc403ee599e69e74e43d8"
   },
-  "globalDholeRelease": "3.1.1",
+  "globalDholeRelease": "3.5.0",
   "deployment": {
     "publicOrigin": "https://courier.logisticacastrofallas.com",
     "ingress": "existing Traefik localhost:80",
@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "DholeAuthService": {
-      "minimumVersion": "1.35.1",
+      "minimumVersion": "2.3.0",
       "profileEndpoint": "/api/auth/profile/me"
     },
     "DholeNotificationsService": {
@@ -50,7 +50,7 @@
     "refresh": "realtime invalidation, reconnect and durable preference replay",
     "signedOut": "device appearance and locale only"
   },
-  "releaseId": "DH-20261205-COURIER-TEST-SEND-311",
+  "releaseId": "DH-20261207-USER-SYSTEM-ACCESS-350",
   "assignmentTemplate": {
     "version": "2.0",
     "sha256": "c73c7b342dc7dc422e76bf85ce50d8f50b02dd11c7abe4746c9cff1d929775dd",

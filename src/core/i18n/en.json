@@ -177,7 +177,8 @@
     "loginError": "Invalid email or password.",
     "temporaryPassword": {
       "title": "Change your password",
-      "subtitle": "You are using a temporary password. Create a personal password before continuing in DHOLE ERP.",
+      "subtitle": "You are using a temporary password. Create a personal password before continuing in DHOLE COURIER.",
+      "steps": ["Enter a new personal password.", "Confirm the same password and select Save new password.", "Sign in again to DHOLE COURIER using your email and new password."],
       "newPassword": "New password",
       "newPasswordPlaceholder": "Enter your new password",
       "confirmPassword": "Confirm password",

@@ -1,3 +1,11 @@
+## 0.10.0 - 2026-12-07 (candidate)
+
+- Send the Courier system identifier at login and check the signed system grants on restored sessions. Keep the mandatory password change within Courier.
+
+## 0.9.2 - 2026-12-07 (candidate)
+
+- Correct Courier temporary-password branding in Spanish and English and describe the three steps in its existing DH password form. Preserve the existing mandatory password route, password submission and logout behavior.
+
 ## 0.9.1 - 2026-12-05 (candidate)
 
 - Fix test email action blocked by a second overlay at the same z-index. The explicit send button calls the existing authenticated POST directly, shows loading/errors, reuses the retry key, and requires a positive queue acknowledgment. Exercise the real action and service adapter in executable tests.
