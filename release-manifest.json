@@ -15,6 +15,11 @@
       "version": "3.0.0",
       "previousVersion": "2.6.0",
       "status": "candidate"
+    },
+    "DholeNotificationsService": {
+      "version": "2.0.0",
+      "previousVersion": "1.12.2",
+      "status": "candidate-ci-staging-pending"
     }
   },
   "designSource": {
@@ -35,9 +40,9 @@
       "profileEndpoint": "/api/auth/profile/me"
     },
     "DholeNotificationsService": {
-      "minimumVersion": "1.9.6",
+      "minimumVersion": "2.0.0",
       "event": "system.user-profile.changed",
-      "status": "pending server realtime scope review"
+      "status": "candidate-ci-staging-pending"
     }
   },
   "profileSource": {
