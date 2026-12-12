@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const read=p=>readFileSync(p,'utf8')
 test('Courier navigation and route are scoped; uses existing DH components',()=>{
-  assert.match(read('src/core/router/index.ts'),/scope: 'courier.miami-locker.read'/)
+  assert.match(read('src/core/router/index.ts'),/scope: 'galago.courier.lockers.view'/)
   assert.match(read('src/core/router/index.ts'),/!auth.hasScope\(to.meta.scope\)/)
-  assert.match(read('src/shared/components/layouts/MainLayout.vue'),/auth.hasScope\('courier.miami-locker.read'\)/)
+  assert.match(read('src/shared/components/layouts/MainLayout.vue'),/auth.hasScope\('galago.courier.lockers.view'\)/)
   const view=read('src/views/courier/MiamiLockersView.vue')
   for(const name of ['DhDataTable','DhModal','DhInput','DhTextarea','DhButton','DhPageHeader','useRealtimeListRefresh'])assert.ok(view.includes(name))
-  assert.ok(view.includes("admin.value&&scope('sequence.manage')"))
+  assert.ok(view.includes("admin.value&&scope('sequence.edit')"))
   assert.ok(view.includes("admin.value&&scope('import')"))
   assert.ok(view.includes('pendingNotification.get(item.id)'))
   assert.ok(view.includes('isEditing:()=>editing.value'))
@@ -99,8 +99,15 @@ test('Locker list keeps actions compact and secondary operations in the detail m
   assert.ok(send.includes('api.testAssignment'))
   assert.ok(!send.includes('api.create('))
   assert.ok(!send.includes('api.configure('))
-  assert.ok(view.includes("admin.value&&scope('create')&&scope('notify')"))
+  assert.ok(view.includes("admin.value&&scope('test-notification')"))
   assert.ok(view.includes('if(testOnly.value||!editAllowed.value'))
   assert.ok(view.includes('@click="openTest"'))
   assert.ok(read('src/core/services/courierLockerService.ts').includes('/test-assignment?operationId='))
 })
+
+ test('Granular UI gates match dedicated Courier endpoint scopes',()=>{
+ const view=read('src/views/courier/MiamiLockersView.vue');
+ for(const scope of ['view-detail','download-pdf','lookup-taxpayer','test-notification','subscribe','edit','sequence.view','sequence.edit'])assert.ok(view.includes("scope('"+scope+"')"),scope);
+ assert.ok(!view.includes('courier.miami-locker.'));
+ assert.ok(read('src/core/realtime/notificationRealtime.ts').includes("auth.hasScope('galago.courier.lockers.subscribe')"));
+ })

@@ -1,3 +1,7 @@
+## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
+
+- Require independent Courier scopes in navigation, detail, edit, PDF, Hacienda, test email, sequence and realtime; reuse existing DH components. Requires coordinated Auth, Courier API and server realtime changes before promotion.
+
 ## 0.10.1 - 2026-12-07 (candidate)
 
 - Fix login submission after browser autofill by reading native form values, declare credential autocomplete attributes on shared DH inputs, preserve password verbatim and omit any previous bearer on login. Existing Auth grants and password verification remain unchanged.

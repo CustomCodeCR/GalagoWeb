@@ -153,7 +153,7 @@ function reconcileCourier() {
 }
 function subscribeCourierModule() {
   const auth = useAuthStore()
-  if (!auth.isAuthenticated || !auth.hasScope('courier.miami-locker.read')) return
+  if (!auth.isAuthenticated || !auth.hasScope('galago.courier.lockers.subscribe') && auth.hasScope('galago.courier.lockers.view')) return
   if (socket?.readyState !== WebSocket.OPEN) return
   socket.send(JSON.stringify({ type: 1, invocationId: 'courier-module', target: 'SubscribeResource',
     arguments: ['module.courier', courierModuleId] }) + recordSeparator)
