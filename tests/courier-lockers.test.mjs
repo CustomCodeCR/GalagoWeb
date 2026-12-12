@@ -111,3 +111,8 @@ test('Locker list keeps actions compact and secondary operations in the detail m
  assert.ok(!view.includes('courier.miami-locker.'));
  assert.ok(read('src/core/realtime/notificationRealtime.ts').includes("auth.hasScope('galago.courier.lockers.subscribe')"));
  })
+
+ test('Realtime requires BOTH list and subscription grants',()=>{
+ const source=read('src/core/realtime/notificationRealtime.ts');
+ assert.ok(source.includes("!auth.isAuthenticated || !auth.hasScope('galago.courier.lockers.subscribe') || !auth.hasScope('galago.courier.lockers.view')"));
+ })
