@@ -1,3 +1,7 @@
+## [1.1.3] - 2026-12-13 (reconciliation candidate)
+
+- Reconcile develop Enterprise acronym regression with the master-reconciled granular candidate; use exact equality assertion. Synchronize Auth 3.50.1 and component metadata. CI and staging pending.
+
 ## [1.1.2] - 2026-12-13 (reconciliation candidate)
 
 - Restore the published Enterprise acronym in both locales and its branding regression tests; preserve granular Courier, account and realtime scopes and existing DH components. Synchronize local component manifest. CI and staging pending.
