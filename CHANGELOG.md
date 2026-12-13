@@ -1,3 +1,7 @@
+## [1.1.0] - 2026-12-13 (candidate batch 70)
+
+- Require independent general Storage upload/download scopes in the shared client, keeping REST and UI contracts. Coordinated Auth and Storage rollout required.
+
 ## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
 
 - Register independent account security scopes and guard ordinary own-password changes while retaining the mandatory password recovery flow and session exit. No changes to login, refresh or visual components.

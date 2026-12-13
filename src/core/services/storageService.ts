@@ -1,4 +1,6 @@
 import { callEndpoint } from '@/core/api/callEndpoint'
+import { useAuthStore } from '@/core/stores/authStore'
+import { ApiError } from '@/core/api/apiErrorHandler'
 import { fetchBlobClient } from '@/core/api/fetchBlobClient'
 import { unwrapApiResponse, unwrapListResponse, unwrapPagedResponse } from '@/core/api/apiResponse'
 import type { PagedResponse } from '@/core/api/apiResponse'
@@ -86,6 +88,17 @@ export interface UploadStorageFileInput {
   metadataJson?: string | null
 }
 
+const GENERAL_STORAGE_SCOPES = {
+  create: 'dhole.storage.files.create',
+  download: 'dhole.storage.files.download',
+} as const
+
+function assertStorageScope(scope: string, method: 'GET' | 'POST', path: string) {
+  if (!useAuthStore().hasScope(scope)) {
+    throw new ApiError('No tiene permiso para esta acción de Storage.', path, method, 403, 'STORAGE_SCOPE_REQUIRED')
+  }
+}
+
 export const StorageService = {
   async getFilesByEntity(sourceService: string, entityType: string, entityId: string): Promise<StorageFileDto[]> {
     const params = new URLSearchParams({ sourceService, entityType, entityId })
@@ -105,6 +118,7 @@ export const StorageService = {
   },
 
   async uploadFile(input: UploadStorageFileInput): Promise<StorageFileDto> {
+    assertStorageScope(GENERAL_STORAGE_SCOPES.create, 'POST', endpoints.upload.path)
     const body = new FormData()
     body.append('file', input.file)
     body.append('sourceService', input.sourceService)
@@ -137,6 +151,7 @@ export const StorageService = {
   },
 
   async getContent(fileId: string): Promise<Blob> {
+    assertStorageScope(GENERAL_STORAGE_SCOPES.download, 'GET', `/api/v1/storage/files/${encodeURIComponent(fileId)}/content`)
     return fetchBlobClient(
       `/api/v1/storage/files/${encodeURIComponent(fileId)}/content`,
       { method: 'GET' },
