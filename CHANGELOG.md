@@ -1,3 +1,7 @@
+## [1.1.1] - 2026-12-13 (candidate batch 70)
+
+- Synchronize the local Courier release manifest with the component version; keep the original version/branding regression test unchanged.
+
 ## [1.1.0] - 2026-12-13 (candidate batch 70)
 
 - Require independent general Storage upload/download scopes in the shared client, keeping REST and UI contracts. Coordinated Auth and Storage rollout required.
