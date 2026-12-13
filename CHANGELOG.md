@@ -1,5 +1,7 @@
 ## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
 
+- Register independent account security scopes and guard ordinary own-password changes while retaining the mandatory password recovery flow and session exit. No changes to login, refresh or visual components.
+
 - Separate owner profile read, preferences edit, image read, upload and delete permissions in the existing profile client. Stop unauthorized requests and retries; reconcile scope changes without new visual components.
 
 - Apply independently revocable Dhole Notifications hub transport and subscription grants to the existing Galago realtime client; retain Courier owner grants.
