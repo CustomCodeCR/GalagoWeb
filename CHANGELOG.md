@@ -1,3 +1,29 @@
+## [1.1.3] - 2026-12-13 (reconciliation candidate)
+
+- Reconcile develop Enterprise acronym regression with the master-reconciled granular candidate; use exact equality assertion. Synchronize Auth 3.50.1 and component metadata. CI and staging pending.
+
+## [1.1.2] - 2026-12-13 (reconciliation candidate)
+
+- Restore the published Enterprise acronym in both locales and its branding regression tests; preserve granular Courier, account and realtime scopes and existing DH components. Synchronize local component manifest. CI and staging pending.
+
+## [1.1.1] - 2026-12-13 (candidate batch 70)
+
+- Synchronize the local Courier release manifest with the component version; keep the original version/branding regression test unchanged.
+
+## [1.1.0] - 2026-12-13 (candidate batch 70)
+
+- Require independent general Storage upload/download scopes in the shared client, keeping REST and UI contracts. Coordinated Auth and Storage rollout required.
+
+## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
+
+- Register independent account security scopes and guard ordinary own-password changes while retaining the mandatory password recovery flow and session exit. No changes to login, refresh or visual components.
+
+- Separate owner profile read, preferences edit, image read, upload and delete permissions in the existing profile client. Stop unauthorized requests and retries; reconcile scope changes without new visual components.
+
+- Apply independently revocable Dhole Notifications hub transport and subscription grants to the existing Galago realtime client; retain Courier owner grants.
+
+- Require independent Courier scopes in navigation, detail, edit, PDF, Hacienda, test email, sequence and realtime; reuse existing DH components. Requires coordinated Auth, Courier API and server realtime changes before promotion.
+
 ## 0.10.1 - 2026-12-07 (candidate)
 
 - Fix login submission after browser autofill by reading native form values, declare credential autocomplete attributes on shared DH inputs, preserve password verbatim and omit any previous bearer on login. Existing Auth grants and password verification remain unchanged.

@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/core/stores/authStore'
 import { Endpoints } from '@/core/composables/endpoints'
 import { callEndpoint } from '@/core/api/callEndpoint'
 import { unwrapApiResponse } from '@/core/api/apiResponse'
@@ -10,6 +11,11 @@ import type {
   RefreshTokenRequest,
   RefreshTokenResponse,
 } from '@/core/interfaces/auth'
+
+export const ACCOUNT_SCOPES = {
+  systemAccessView: 'dhole.auth.system-access.view',
+  passwordEdit: 'dhole.auth.account.password.edit',
+} as const
 
 export const AuthService = {
   async login(payload: LoginRequest): Promise<LoginResponse> {
@@ -33,6 +39,10 @@ export const AuthService = {
   },
 
   async changeOwnPassword(payload: ChangeOwnPasswordRequest): Promise<void> {
+    const auth = useAuthStore()
+    // Mandatory password recovery stays reachable; the API verifies it against the account.
+    if (auth.isImpersonating || (!auth.mustChangePassword && !auth.hasScope(ACCOUNT_SCOPES.passwordEdit)))
+      throw new Error('Own password change not authorized')
     await callEndpoint<void, ChangeOwnPasswordRequest>(Endpoints.changeOwnPassword, {
       body: payload,
     })
