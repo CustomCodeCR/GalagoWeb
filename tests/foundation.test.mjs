@@ -41,7 +41,7 @@ test('Courier restores base settings and independent branding', () => {
   const cart = read('public/dhole-courier-cart.svg')
   assert.match(cart, /courier-symbol/)
   assert.doesNotMatch(cart, /dhole-wordmark|courier-wordmark/)
-  assert.match(JSON.parse(read('src/core/i18n/es.json')).app.meaning, /Digital Hub for Operations, Logistics & Ecosystem/)
+  assert.match(JSON.parse(read('src/core/i18n/es.json')).app.meaning, /Digital Hub for Operations, Logistics & Enterprise/)
   assert.doesNotMatch(read('src/core/stores/brandingStore.ts'), /ClientBrandingService/)
   assert.doesNotMatch(read('src/shared/components/organisms/DhTopbar.vue'), /NotificationsService\.markAllInboxRead/)
 })

@@ -1,3 +1,7 @@
+## [1.1.2] - 2026-12-13 (reconciliation candidate)
+
+- Restore the published Enterprise acronym in both locales and its branding regression tests; preserve granular Courier, account and realtime scopes and existing DH components. Synchronize local component manifest. CI and staging pending.
+
 ## [1.1.1] - 2026-12-13 (candidate batch 70)
 
 - Synchronize the local Courier release manifest with the component version; keep the original version/branding regression test unchanged.

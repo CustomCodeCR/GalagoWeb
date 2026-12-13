@@ -1,23 +1,23 @@
 {
-  "release": "1.0.0",
+  "release": "1.1.2",
   "components": {
     "GalagoWeb": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "previousVersion": "0.10.1",
       "status": "candidate"
     },
     "GalagoCourierService": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "previousVersion": "0.9.4",
       "status": "candidate"
     },
     "DholeAuthService": {
-      "version": "3.0.0",
+      "version": "3.50.0",
       "previousVersion": "2.6.0",
       "status": "candidate"
     },
     "DholeNotificationsService": {
-      "version": "2.0.0",
+      "version": "2.1.1",
       "previousVersion": "1.12.2",
       "status": "candidate-ci-staging-pending"
     }
@@ -27,7 +27,7 @@
     "version": "1.186.11",
     "commit": "99c18da12227b3681c3dc403ee599e69e74e43d8"
   },
-  "globalDholeRelease": "4.0.0",
+  "globalDholeRelease": "7.0.13",
   "deployment": {
     "publicOrigin": "https://courier.logisticacastrofallas.com",
     "ingress": "existing Traefik localhost:80",

@@ -62,3 +62,11 @@ test('browser tab follows Dhole ERP title separator and square icon framing', ()
   assert.ok(Math.abs(687 / 728 - 340 / 360) < 0.002)
   assert.ok(42 > 22 && 729 < 22 + 728 && 37.5 > -69 && 552 < -69 + 728)
 })
+
+test('DHOLE acronym is consistent in both languages while retaining the Courier brand', () => {
+  for (const language of ['es', 'en']) {
+    const { app } = JSON.parse(read(`src/core/i18n/${language}.json`))
+    assert.equal(app.name, 'DHOLE COURIER')
+    assert.equal(app.meaning, 'Digital Hub for Operations, Logistics & Enterprise')
+  }
+})
