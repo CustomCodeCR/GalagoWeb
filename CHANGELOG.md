@@ -1,5 +1,7 @@
 ## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
 
+- Apply independently revocable Dhole Notifications hub transport and subscription grants to the existing Galago realtime client; retain Courier owner grants.
+
 - Require independent Courier scopes in navigation, detail, edit, PDF, Hacienda, test email, sequence and realtime; reuse existing DH components. Requires coordinated Auth, Courier API and server realtime changes before promotion.
 
 ## 0.10.1 - 2026-12-07 (candidate)

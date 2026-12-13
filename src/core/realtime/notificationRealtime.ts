@@ -1,3 +1,4 @@
+import { canConnectNotificationsHub, NOTIFICATION_HUB_SCOPES } from './notificationHubPermissions'
 import { isCourierNotification } from '@/core/realtime/courierNotificationScope'
 import { useAuthStore } from '@/core/stores/authStore'
 import { useToastStore } from '@/core/stores/toastStore'
@@ -153,7 +154,7 @@ function reconcileCourier() {
 }
 function subscribeCourierModule() {
   const auth = useAuthStore()
-  if (!auth.isAuthenticated || !auth.hasScope('galago.courier.lockers.subscribe') || !auth.hasScope('galago.courier.lockers.view')) return
+  if (!auth.isAuthenticated || !auth.hasScope(NOTIFICATION_HUB_SCOPES.subscribeResource) || !auth.hasScope('galago.courier.lockers.subscribe') || !auth.hasScope('galago.courier.lockers.view')) return
   if (socket?.readyState !== WebSocket.OPEN) return
   socket.send(JSON.stringify({ type: 1, invocationId: 'courier-module', target: 'SubscribeResource',
     arguments: ['module.courier', courierModuleId] }) + recordSeparator)
@@ -230,7 +231,7 @@ function processFrame(frame: string) {
 }
 
 function scheduleReconnect() {
-  if (stopped || reconnectTimer !== null) return
+  if (stopped || !canConnectNotificationsHub() || reconnectTimer !== null) return
   const delay = reconnectDelays[Math.min(reconnectAttempt, reconnectDelays.length - 1)]
   reconnectAttempt += 1
   reconnectTimer = window.setTimeout(() => {
@@ -291,7 +292,7 @@ async function openSignalRSocket(accessToken: string): Promise<WebSocket> {
 
 async function connect() {
   if (
-    stopped ||
+    stopped || !canConnectNotificationsHub() ||
     socket?.readyState === WebSocket.OPEN ||
     socket?.readyState === WebSocket.CONNECTING
   )
@@ -301,7 +302,7 @@ async function connect() {
   connecting = (async () => {
     const authStore = useAuthStore()
     let accessToken = await authStore.ensureValidAccessToken()
-    if (!accessToken || stopped) return
+    if (!accessToken || stopped || !canConnectNotificationsHub()) return
 
     try {
       let ws: WebSocket
@@ -312,12 +313,12 @@ async function connect() {
 
         const refreshed = await authStore.refreshSession()
         accessToken = refreshed ? authStore.accessToken : null
-        if (!accessToken || stopped) throw error
+        if (!accessToken || stopped || !canConnectNotificationsHub()) throw error
 
         ws = await openSignalRSocket(accessToken)
       }
 
-      if (stopped) {
+      if (stopped || !canConnectNotificationsHub()) {
         ws.close(1000, 'Application stopped realtime notifications.')
         return
       }
@@ -365,6 +366,7 @@ async function connect() {
 }
 
 export async function startNotificationRealtime() {
+  if (!canConnectNotificationsHub()) { await stopNotificationRealtime(); return }
   stopped = false
   await connect()
 }
