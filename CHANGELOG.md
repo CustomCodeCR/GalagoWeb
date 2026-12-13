@@ -1,5 +1,7 @@
 ## 1.0.0 - 2026-12-12 (partial candidate; not deployable)
 
+- Separate owner profile read, preferences edit, image read, upload and delete permissions in the existing profile client. Stop unauthorized requests and retries; reconcile scope changes without new visual components.
+
 - Apply independently revocable Dhole Notifications hub transport and subscription grants to the existing Galago realtime client; retain Courier owner grants.
 
 - Require independent Courier scopes in navigation, detail, edit, PDF, Hacienda, test email, sequence and realtime; reuse existing DH components. Requires coordinated Auth, Courier API and server realtime changes before promotion.
