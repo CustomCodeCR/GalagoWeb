@@ -1,3 +1,7 @@
+## [1.1.4] - 2026-12-15
+
+- Synchronize Galago Web with the coordinated Dhole 7.9.5 recovery; preserve existing application behavior and require CI/staging validation.
+
 ## [1.1.3] - 2026-12-13 (reconciliation candidate)
 
 - Reconcile develop Enterprise acronym regression with the master-reconciled granular candidate; use exact equality assertion. Synchronize Auth 3.50.1 and component metadata. CI and staging pending.
