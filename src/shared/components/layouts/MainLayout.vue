@@ -27,13 +27,13 @@ const commandOpen = ref(false)
 const query = ref('')
 const items = computed<SidebarItem[]>(() => [
   { label: t('sidebar.dashboard'), path: '/home', icon: Home },
-  ...(auth.hasScope('courier.miami-locker.read') ? [{ label: t('courier.module'), icon: Package, children: [
+  ...(auth.hasScope('galago.courier.lockers.view') ? [{ label: t('courier.module'), icon: Package, children: [
     { label: t('courier.lockers'), path: '/courier/miami-lockers', icon: Archive },
   ] }] : []),
 ])
 const commands = computed<CommandItem[]>(() => [
   { id: '/home', title: t('sidebar.dashboard'), icon: Home },
-  ...(auth.hasScope('courier.miami-locker.read') ? [{ id: '/courier/miami-lockers', title: t('courier.lockers'), icon: Archive }] : []),
+  ...(auth.hasScope('galago.courier.lockers.view') ? [{ id: '/courier/miami-lockers', title: t('courier.lockers'), icon: Archive }] : []),
   { id: '/settings', title: t('settings.title'), icon: Settings },
   { id: '/settings/appearance', title: t('settings.appearance'), description: t('settings.appearanceDescription'), icon: Palette },
   { id: '/settings/shortcuts', title: t('settings.shortcuts'), description: t('settings.shortcutsDescription'), icon: Keyboard },

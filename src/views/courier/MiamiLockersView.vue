@@ -14,15 +14,16 @@ import { useDhConfirm } from '@/core/composables/useDhConfirm'
 const {t}=useI18n()
 const auth=useAuthStore()
 const {confirm}=useDhConfirm()
-const scope=(suffix:string)=>auth.hasScope('courier.miami-locker.'+suffix)
+const scope=(suffix:string)=>auth.hasScope('galago.courier.'+(suffix.startsWith('sequence.')?suffix:'lockers.'+suffix))
 const admin=computed(()=>['SuperAdmin','SuperUsuario','SuperUser'].some(role=>auth.hasRole(role)))
-const canTest=computed(()=>admin.value&&scope('create')&&scope('notify'))
+const canTest=computed(()=>admin.value&&scope('test-notification'))
 const testOnly=ref(false)
 const sendingTest=ref(false)
 const pendingTest=ref<{operationId:string;payload:string}|null>(null)
-const canRead=computed(()=>scope('read'))
-const canSequence=computed(()=>admin.value&&scope('sequence.read'))
-const canManage=computed(()=>admin.value&&scope('sequence.manage'))
+const canRead=computed(()=>scope('view'))
+const canDetail=computed(()=>scope('view-detail'))
+const canSequence=computed(()=>admin.value&&scope('sequence.view'))
+const canManage=computed(()=>admin.value&&scope('sequence.edit'))
 const canImport=computed(()=>admin.value&&scope('import'))
 const rows=ref<Locker[]>([]), total=ref(0), page=ref(1), pageSize=ref(25), search=ref(''), applied=ref('')
 const loading=ref(false), busy=ref(false), error=ref(''), notice=ref(''), listFailed=ref(false)
@@ -44,7 +45,7 @@ const validId=()=>/^\d{9,12}$/.test(normalizedId())
 function cancelLookup(){lookupEpoch++;clearTimeout(lookupTimer);lookupStatus.value='idle'}
 onBeforeUnmount(cancelLookup)
 const fields=(Object.keys(blank()) as (keyof LockerData)[])
-const editAllowed=computed(()=>mode.value==='edit'?scope('update'):mode.value==='create'&&scope('create'))
+const editAllowed=computed(()=>mode.value==='edit'?scope('edit'):mode.value==='create'&&(testOnly.value?canTest.value:scope('create')))
 const validSjo=(value:string)=>!value.trim()||/^SJO[0-9]{1,29}$/i.test(value.trim())
 const historical=computed(()=>!!selected.value?.historicalCode)
 const formValid=computed(()=>(historical.value||!data.value.identification.trim()||validId())&&lookupStatus.value!=='loading'&&/^\d{5}(-\d{4})?$/.test(data.value.postalCodeUSA.trim())&&fields.every(k=>k==='sjoAccountNumber'?validSjo(data.value[k]):k==='identification'||(historical.value&&(k==='email'||k==='phone'))?true:data.value[k].trim().length>0))
@@ -84,18 +85,18 @@ function doSearch(){applied.value=search.value.trim();page.value=1;void reload()
 function changePage(value:number){page.value=value;void reload()}
 function changePageSize(value:number){pageSize.value=value;page.value=1;void reload()}
 async function open(item?:Locker,edit=false){
-  if(busy.value)return
+  if(busy.value|| (item ? !canDetail.value||(edit&&!scope('edit')) : !scope('create')&&!canTest.value))return
   cancelLookup();lookedUpId='';automaticName=''
   error.value='';notice.value=''
   testOnly.value=false;pendingTest.value=null
   selected.value=item??null
-  mode.value=item?(edit&&scope('update')?'edit':'view'):'create'
+  mode.value=item?(edit&&scope('edit')?'edit':'view'):'create'
   data.value=blank()
   if(item){
     busy.value=true
     try{
       const latest=await api.get(item.id)
-      if(!canRead.value)return
+      if(!canRead.value||!canDetail.value)return
       selected.value=latest
       for(const key of fields)data.value[key]=latest[key]??''
       lookedUpId=normalizedId()
@@ -114,26 +115,26 @@ async function openTest(){
 }
 async function lookup(){
   clearTimeout(lookupTimer)
-  if(!dialog.value||!editAllowed.value||!scope('create')||!validId()||busy.value)return
+  if(!dialog.value||!editAllowed.value||!scope('lookup-taxpayer')||!validId()||busy.value)return
   const epoch=++lookupEpoch,id=normalizedId(),nameBefore=data.value.name
   lookupStatus.value='loading'
   try{
     const result=await api.lookup(id)
-    if(epoch!==lookupEpoch||!dialog.value||id!==normalizedId())return
+    if(epoch!==lookupEpoch||!dialog.value||!scope('lookup-taxpayer')||id!==normalizedId())return
     lookedUpId=id
     if(result?.name){
       if(data.value.name===nameBefore){data.value.name=result.name.toUpperCase();automaticName=data.value.name}
       lookupStatus.value='found'
     }else lookupStatus.value='missing'
   }catch(e){
-    if(epoch!==lookupEpoch||!dialog.value||id!==normalizedId())return
+    if(epoch!==lookupEpoch||!dialog.value||!scope('lookup-taxpayer')||id!==normalizedId())return
     const value=e as {status?:number;statusCode?:number}
     lookupStatus.value=(value?.status??value?.statusCode)===404?'missing':'failed'
   }
 }
 watch(()=>[dialog.value,normalizedId(),mode.value],()=>{
   cancelLookup()
-  if(!dialog.value||!editAllowed.value||!scope('create'))return
+  if(!dialog.value||!editAllowed.value||!scope('lookup-taxpayer'))return
   if(normalizedId()===lookedUpId)return
   if(automaticName&&data.value.name===automaticName){data.value.name='';automaticName=''}
   if(validId())lookupTimer=setTimeout(()=>void lookup(),450)
@@ -168,7 +169,7 @@ async function sendTest(){
   }catch(e){failure(e)}finally{sendingTest.value=false;busy.value=false}
 }
 async function pdf(item:Locker){
-  if(!canRead.value||busy.value)return
+  if(!scope('download-pdf')||busy.value)return
   busy.value=true;error.value=''
   try{const blob=await api.pdf(item.id);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Asignacion-'+item.lockerNumber+'.pdf';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}
   catch(e){failure(e)}finally{busy.value=false}
@@ -241,7 +242,8 @@ async function importBatch(){
   catch(e){failure(e)}finally{busy.value=false}
 }
 const editing=computed(()=>dialog.value||config.value||importing.value||confirming.value||busy.value)
-useRealtimeListRefresh({prefixes:['/api/courier/miami-lockers'],refresh:reload,isEditing:()=>editing.value})
+useRealtimeListRefresh({prefixes:['/api/courier/miami-lockers'],refresh:()=>scope('subscribe')?reload():undefined,isEditing:()=>editing.value})
+watch(canDetail,allowed=>{if(!allowed&&selected.value){close();selected.value=null;data.value=blank()}})
 watch(canImport,allowed=>{if(!allowed){importing.value=false;importText.value='';resetExcel()}})
 watch(canRead,allowed=>{if(!allowed){requestEpoch++;rows.value=[];total.value=0;dialog.value=false;config.value=false;importing.value=false;confirming.value=false;data.value=blank();importText.value='';resetExcel()}})
 onMounted(reload)
@@ -279,9 +281,9 @@ onMounted(reload)
         <template #cell-phone="{row}"><span class="block [overflow-wrap:anywhere]">{{row.phone || '—'}}</span></template>
         <template #cell-actions="{row}">
           <div data-row-action class="flex flex-nowrap items-center justify-center gap-1">
-            <DhButton :aria-label="t('courier.detail')" :title="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" :disabled="busy" @click.stop="open(row)"/>
-            <DhButton v-if="scope('update')" :aria-label="t('courier.edit')" :title="t('courier.edit')" :icon="Pencil" size="sm" variant="ghost" :disabled="busy" @click.stop="open(row,true)"/>
-            <DhButton :aria-label="t('courier.pdf')" :title="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click.stop="pdf(row)"/>
+            <DhButton v-if="canDetail" :aria-label="t('courier.detail')" :title="t('courier.detail')" :icon="Eye" size="sm" variant="secondary" :disabled="busy" @click.stop="open(row)"/>
+            <DhButton v-if="canDetail&&scope('edit')" :aria-label="t('courier.edit')" :title="t('courier.edit')" :icon="Pencil" size="sm" variant="ghost" :disabled="busy" @click.stop="open(row,true)"/>
+            <DhButton v-if="scope('download-pdf')" :aria-label="t('courier.pdf')" :title="t('courier.pdf')" :icon="Download" size="sm" variant="ghost" :disabled="busy" @click.stop="pdf(row)"/>
           </div>
         </template>
       </DhDataTable>
@@ -293,7 +295,7 @@ onMounted(reload)
           <div class="grid gap-3 sm:grid-cols-2">
             <DhInput v-model="data.identification" :label="t('courier.identification')" :disabled="!editAllowed||busy"/>
             <DhInput v-model="nameModel" uppercase :label="t('courier.name')" :disabled="!editAllowed||busy"/>
-            <div v-if="editAllowed&&scope('create')" class="sm:col-span-2 flex flex-wrap items-center gap-2">
+            <div v-if="editAllowed&&scope('lookup-taxpayer')" class="sm:col-span-2 flex flex-wrap items-center gap-2">
               <p class="flex-1 text-xs text-[var(--dh-text-muted)]" role="status">{{t('courier.lookup'+lookupStatus)}}</p>
               <DhButton v-if="validId()" :label="t('courier.lookup')" :icon="RefreshCw" size="sm" variant="secondary" :loading="lookupStatus==='loading'" :disabled="busy" @click="lookup"/>
             </div>
@@ -323,8 +325,8 @@ onMounted(reload)
         <div class="flex flex-wrap justify-end gap-2">
           <DhButton v-if="selected&&mode==='view'&&scope('delete')" :label="t('courier.delete')" :icon="Trash2" variant="danger" :disabled="busy" class="mr-auto" @click="remove(selected)"/>
           <DhButton :label="t('courier.close')" variant="secondary" :disabled="busy" @click="close"/>
-          <DhButton v-if="selected&&mode==='view'&&scope('update')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
-          <DhButton v-if="selected&&mode==='view'" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>
+          <DhButton v-if="selected&&mode==='view'&&scope('edit')" :label="t('courier.edit')" :icon="Pencil" @click="mode='edit'"/>
+          <DhButton v-if="selected&&mode==='view'&&scope('download-pdf')" :label="t('courier.pdf')" :icon="Download" variant="secondary" :disabled="busy" @click="pdf(selected)"/>
           <DhButton v-if="selected&&mode==='view'&&scope('notify')" :label="t('courier.notify')" :icon="Mail" variant="secondary" :disabled="busy||!canNotifyLocker(selected)" @click="notify(selected)"/>
           <DhButton v-if="mode==='create'&&canTest" :label="t('courier.testSend')" :icon="Mail" type="button" :variant="testOnly?'primary':'secondary'" :disabled="!validTest||busy" :loading="sendingTest" @click.stop="sendTest"/>
           <DhButton v-if="editAllowed&&!testOnly" :label="t(mode==='create'?'courier.createSend':'courier.save')" type="submit" :disabled="!formValid||busy" :loading="busy&&!sendingTest"/>

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/core/stores/authStore'
 import { useWorkspaceTabsStore } from '@/core/stores/workspaceTabsStore'
 import { useAvatarMascotStore } from '@/core/stores/avatarMascotStore'
 import { startNotificationRealtime, stopNotificationRealtime } from '@/core/realtime/notificationRealtime'
+import { NOTIFICATION_HUB_SCOPES } from '@/core/realtime/notificationHubPermissions'
 import DhMascot from '@/shared/components/atoms/DhMascot.vue'
 import DholeVersionUpdateDialog from '@/shared/components/containers/DholeVersionUpdateDialog.vue'
 import { useBrandingStore } from '@/core/stores/brandingStore'
@@ -24,7 +25,10 @@ const toast = useToastStore()
 useUserProfileSync(() => !auth.mustChangePassword)
 const profileSaveFailed = () => toast.warning(t('appearance.profileSaveFailed'), t('appearance.profileSaveRetry'))
 const profileLoadFailed = () => toast.warning(t('appearance.profileLoadFailed'))
-watch(() => auth.isAuthenticated, active => { if (active) void startNotificationRealtime(); else void stopNotificationRealtime() }, { immediate: true })
+watch(() => [auth.isAuthenticated, auth.userId, ...Object.values(NOTIFICATION_HUB_SCOPES).map(scope => auth.hasScope(scope))], async () => {
+  await stopNotificationRealtime()
+  if (auth.isAuthenticated) void startNotificationRealtime()
+}, { immediate: true })
 function expired() { auth.clearSession(); tabs.clear(); void router.replace('/login') }
 function refreshed(event: Event) { const data = (event as CustomEvent).detail; if (data?.accessToken && data?.refreshToken && data?.sessionId && !auth.isImpersonating) { auth.setSession(data); void startNotificationRealtime() } }
 onMounted(() => { void branding.initialize(); mascot.start(); window.addEventListener('dhole:profile:save-failed',profileSaveFailed); window.addEventListener('dhole:profile:load-failed',profileLoadFailed); window.addEventListener('dhole:auth:expired',expired); window.addEventListener('dhole:auth:refreshed',refreshed) })
