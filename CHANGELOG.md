@@ -1,3 +1,7 @@
+## [1.1.5] - 2026-12-22 (candidato)
+
+- Paridad con corrección de overlays y actualización recuperable de DHOLE 7.26.1; conserva el tema propio de Courier y los eventos realtime. CI y staging pendientes.
+
 ## [1.1.4] - 2026-12-15
 
 - Synchronize Galago Web with the coordinated Dhole 7.9.5 recovery; preserve existing application behavior and require CI/staging validation.
