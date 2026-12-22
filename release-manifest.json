@@ -1,9 +1,9 @@
 {
-  "release": "1.1.4",
+  "release": "1.1.5",
   "components": {
     "GalagoWeb": {
-      "version": "1.1.4",
-      "previousVersion": "1.1.3",
+      "version": "1.1.5",
+      "previousVersion": "1.1.4",
       "status": "candidate-ci-staging-pending"
     },
     "GalagoCourierService": {
@@ -27,7 +27,7 @@
     "version": "1.186.11",
     "commit": "99c18da12227b3681c3dc403ee599e69e74e43d8"
   },
-  "globalDholeRelease": "7.9.5",
+  "globalDholeRelease": "7.26.1",
   "deployment": {
     "publicOrigin": "https://courier.logisticacastrofallas.com",
     "ingress": "existing Traefik localhost:80",
@@ -56,7 +56,7 @@
     "refresh": "realtime invalidation, reconnect and durable preference replay",
     "signedOut": "device appearance and locale only"
   },
-  "releaseId": "DH-20261215-PRODUCTION-RECOVERY-795",
+  "releaseId": "DH-20261222-WEB-OVERLAY-UPDATE-7261",
   "assignmentTemplate": {
     "version": "2.0",
     "sha256": "c73c7b342dc7dc422e76bf85ce50d8f50b02dd11c7abe4746c9cff1d929775dd",
