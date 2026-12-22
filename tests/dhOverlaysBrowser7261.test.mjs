@@ -41,7 +41,7 @@ async function inspectPage(port,url){
   }finally{socket.close()}
 }
 
-test('actual DH overlays and update dialog: hit targets, realtime identity, failed preflight recovery', {timeout:150000}, async()=>{
+test('actual DH overlays and update dialog: hit targets, realtime identity, failed preflight recovery', {timeout:150000,skip:process.env.DHOLE_DOCKER_BUILD==='1'?'Browser regression runs in the mandatory host CI suite; runtime image build has no Chrome':false}, async()=>{
   const server=await createServer({
     plugins:[{name:'test-version-policy-boundary',enforce:'pre',
       resolveId(id){if(id==='@/core/stores/versionUpdateNotificationStore'||/\/src\/core\/stores\/versionUpdateNotificationStore(?:\.ts)?$/.test(id))return '\0dh-test-version-policy'},
