@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "GalagoWeb",
-  "version": "1.1.4",
-  "ecosystemVersion": "7.9.5",
-  "releaseId": "DH-20261215-PRODUCTION-RECOVERY-795",
+  "version": "1.1.5",
+  "ecosystemVersion": "7.26.1",
+  "releaseId": "DH-20261222-WEB-OVERLAY-UPDATE-7261",
   "releaseStatus": "candidate-ci-staging-pending",
-  "businessReleaseId": "DH-20261215-PRODUCTION-RECOVERY-795"
+  "businessReleaseId": "DH-20261222-WEB-OVERLAY-UPDATE-7261"
 }
